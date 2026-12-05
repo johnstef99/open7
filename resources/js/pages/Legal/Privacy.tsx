@@ -1,0 +1,98 @@
+import { Link } from '@inertiajs/react';
+
+import Layout from '../../components/Layout';
+
+export default function Privacy({ contactEmail }: { contactEmail: string }) {
+    return (
+        <Layout title="Privacy policy">
+            <article className="panel page-panel legal">
+                <h2>Privacy policy</h2>
+                <p className="muted">Last updated 5 December 2026</p>
+
+                <p>
+                    Open7 is a free card game you play with friends in your browser. This page explains what we store
+                    about you, why, and how to have it removed. “We” means whoever runs this copy of Open7.
+                </p>
+
+                <h3>What we store</h3>
+                <ul>
+                    <li>
+                        <strong>Your account:</strong> your display name and email address, and your password, which is
+                        stored only as a one-way hash.
+                    </li>
+                    <li>
+                        <strong>Your games:</strong> the rooms you play in, your moves, and each finished game’s scores
+                        and placings, which feed your profile and the rankings.
+                    </li>
+                    <li>
+                        <strong>Your friends:</strong> friend requests, friendships, and the players you’ve blocked.
+                    </li>
+                    <li>
+                        <strong>Notifications:</strong> if you turn them on, the address your browser gives us for
+                        sending push notifications.
+                    </li>
+                    <li>
+                        <strong>Technical data:</strong> a session cookie that keeps you signed in, and your IP address,
+                        which we use briefly to limit repeated sign-ups and log-in attempts. Our server may log requests
+                        for a short time to fix problems.
+                    </li>
+                    <li>
+                        <strong>On your device only:</strong> your sound and colour settings, and whether you dismissed
+                        the install suggestion. These stay in your browser and are never sent to us.
+                    </li>
+                </ul>
+
+                <h3>What other players see</h3>
+                <p>
+                    Other players see your display name, your profile with its stats and recent games, and your place in
+                    the rankings. They never see your email address.
+                </p>
+
+                <h3>Why we use it</h3>
+                <p>
+                    Only to run the game: signing you in, verifying your email, resetting your password, keeping score,
+                    connecting you with friends, sending the notifications you asked for, and stopping abuse. We don’t
+                    show ads, we don’t use analytics or tracking cookies, and we never sell your data.
+                </p>
+
+                <h3>Who else handles it</h3>
+                <ul>
+                    <li>Our hosting provider, which runs the servers and database.</li>
+                    <li>An email provider, which delivers verification and password-reset emails.</li>
+                    <li>
+                        Your browser’s push service (from Apple, Google or Mozilla, for example), which delivers
+                        notifications if you turn them on.
+                    </li>
+                    <li>Bunny Fonts, which serves the game’s font and so sees your IP address when the page loads.</li>
+                </ul>
+
+                <h3>How long we keep it</h3>
+                <p>
+                    We keep your data for as long as you have an account. Rooms close once everyone has left. When you
+                    delete your account from <Link href="/account/edit">Account settings</Link>, we remove your account,
+                    friendships, blocks, notification settings and game results straight away. Finished games you won
+                    stay in the history without your name.
+                </p>
+
+                <h3>Your choices</h3>
+                <p>
+                    You can change your name and email or delete your account at any time in Account settings. To ask
+                    for a copy of your data, or about anything on this page, write to{' '}
+                    <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+                </p>
+
+                <h3>Children</h3>
+                <p>
+                    Open7 isn’t meant for children under 13, or under the age your country requires to agree to this
+                    policy yourself.
+                </p>
+
+                <h3>Changes</h3>
+                <p>
+                    If we change this policy, we’ll update the date at the top. If a change matters, we’ll tell you in
+                    the game. See also our <Link href="/terms">terms</Link>.
+                </p>
+            </article>
+        </Layout>
+    );
+}

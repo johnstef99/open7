@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+
+FROM node:24-bookworm-slim AS assets
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+# Vite bakes these into the bundle, so the browser knows where Reverb is.
+ARG VITE_REVERB_APP_KEY
+ARG VITE_REVERB_HOST
+ARG VITE_REVERB_PORT=443
+ARG VITE_REVERB_SCHEME=https
+RUN npm run build
+
+FROM rust:1.100-bookworm AS server
+WORKDIR /app
+COPY . .
+# .cargo/config.toml puts intermediate artifacts in Cargo's home (build-dir), so cache that as well as target/.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/build \
+    --mount=type=cache,target=/app/target \
+    cargo build --release --locked && cp target/release/open7 /usr/local/bin/open7
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libssl3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 open7
+WORKDIR /app
+COPY --from=server /usr/local/bin/open7 /usr/local/bin/open7
+COPY --from=assets /app/public ./public
+COPY resources/views ./resources/views
+RUN mkdir -p storage/app storage/logs && chown -R open7:open7 storage
+USER open7
+ENV APP_BASE_PATH=/app SERVER_HOST=0.0.0.0 SERVER_PORT=8000
+EXPOSE 8000
+ENTRYPOINT ["open7"]

@@ -1,0 +1,60 @@
+{#-
+    The framework's mail components, dressed like the game: gold buttons, dark panels, and the OPEN7
+    wordmark. `mail_text` is true in the render that becomes the plain text body.
+-#}
+
+{% macro button(label, url, color="primary", align="left") -%}
+{%- if mail_text -%}
+<p><a href="{{ url }}">{{ label }}</a></p>
+{%- else -%}
+{%- set secondary = color == "secondary" -%}
+<table class="action" align="{{ align }}" cellpadding="0" cellspacing="0" role="presentation" style="margin: 8px 0 24px;">
+<tr>
+<td class="button-cell" align="center" bgcolor="{{ '#062219' if secondary else '#f2b33d' }}" style="border-radius: 12px; background-color: {{ '#062219' if secondary else '#f2b33d' }};{% if secondary %} border: 1px solid #3d5c52;{% else %} background-image: linear-gradient(180deg, #ffd466, #f2b33d); box-shadow: 0 4px 0 #b07d17;{% endif %}">
+<a href="{{ url }}" class="button button-{{ color }}" target="_blank" rel="noopener" style="display: inline-block; padding: 14px 24px; border-radius: 12px; color: {{ '#ffffff' if secondary else '#4a3106' }}; font-family: 'Fredoka', 'Trebuchet MS', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; line-height: 1; text-decoration: none;">{{ label }}</a>
+</td>
+</tr>
+</table>
+<div style="clear: both; line-height: 0; font-size: 0;">&nbsp;</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro panel() -%}
+{%- if mail_text -%}
+<blockquote>{{ caller() }}</blockquote>
+{%- else -%}
+<table class="panel" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 24px;">
+<tr>
+<td class="panel-content" bgcolor="#062219" style="padding: 16px 20px; border: 1px solid #2b4d42; border-left: 4px solid #f2b33d; border-radius: 10px; background-color: #062219; color: #fdfdf8; font-size: 15px; line-height: 1.6;">{{ caller() }}</td>
+</tr>
+</table>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro table() -%}
+<div class="table" style="margin: 0 0 24px;">{{ caller() }}</div>
+{%- endmacro %}
+
+{% macro subcopy() -%}
+<div class="subcopy" style="margin: 16px 0 0; padding-top: 20px; border-top: 1px solid #2b4d42; color: #b9c8c2; font-size: 13px; line-height: 1.6; word-break: break-word;">{{ caller() }}</div>
+{%- endmacro %}
+
+{% macro header(name, url, logo=none) -%}
+<tr>
+<td class="header" align="center" style="padding: 0 0 24px;">
+<a href="{{ url }}" style="font-family: 'Fredoka', 'Trebuchet MS', Helvetica, Arial, sans-serif; color: #ffffff; font-size: 40px; font-weight: 700; letter-spacing: 2px; line-height: 1; text-decoration: none; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);">
+{%- if logo -%}
+<img src="{{ logo }}" alt="{{ name }}" height="40" style="display: block; height: 40px; width: auto; border: 0;">
+{%- elif mail_text -%}
+{{ name }}
+{%- else -%}
+OPEN<span style="color: #f2b33d;">7</span>
+{%- endif -%}
+</a>
+</td>
+</tr>
+{%- endmacro %}
+
+{% macro footer() -%}
+<div class="footer" style="color: #b9c8c2; font-size: 13px; line-height: 1.6;">{{ caller() }}</div>
+{%- endmacro %}

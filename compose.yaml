@@ -1,0 +1,38 @@
+services:
+    pgsql:
+        image: postgres:19
+        ports:
+            - '${FORWARD_DB_PORT:-5432}:5432'
+        environment:
+            POSTGRES_DB: laravel
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+        volumes:
+            - pgsql:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'laravel']
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    valkey:
+        image: valkey/valkey:8
+        ports:
+            - '${FORWARD_VALKEY_PORT:-6379}:6379'
+        volumes:
+            - valkey:/data
+        healthcheck:
+            test: ['CMD', 'valkey-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    mailpit:
+        image: axllent/mailpit:latest
+        ports:
+            - '${FORWARD_MAILPIT_PORT:-1025}:1025'
+            - '${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025'
+
+volumes:
+    pgsql:
+    valkey:

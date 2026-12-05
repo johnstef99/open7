@@ -1,0 +1,15 @@
+pub mod account;
+pub mod blocks;
+pub mod cards;
+pub mod friends;
+pub mod passwords;
+pub mod players;
+pub mod privacy;
+pub mod push_subscription;
+pub mod quick_match;
+pub mod rankings;
+pub mod registration;
+pub mod rooms;
+pub mod session;
+pub mod terms;
+pub mod verification;

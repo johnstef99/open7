@@ -1,0 +1,70 @@
+{#-
+    The frame every email shares: the game's felt table with a dark panel on it. Styles are inline,
+    because some mail clients ignore `<style>` blocks, and the panel's translucent colors are flattened
+    to hex.
+-#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ app_name }}</title>
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=fredoka:500,600,700">
+<style>
+body { margin: 0; padding: 0; background-color: #0a3f30; }
+.content h1 { margin: 0 0 20px; color: #ffffff; font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: 0.5px; }
+.content h2 { margin: 28px 0 14px; color: #ffffff; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.content h3 { margin: 22px 0 12px; color: #ffffff; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.content p { margin: 0 0 16px; }
+.content a { color: #f2b33d; font-weight: 600; text-decoration: underline; }
+.fine-print a { color: #f2b33d; text-decoration: underline; }
+.content strong, .content b { color: #ffffff; font-weight: 700; }
+.content ul, .content ol { margin: 0 0 16px; padding-left: 24px; }
+.content li { margin: 0 0 4px; }
+.content code { background-color: #062219; border-radius: 6px; padding: 2px 6px; font-size: 14px; }
+.content .table table { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+.content .table th { border-bottom: 1px solid #2b4d42; padding: 8px 12px 8px 0; color: #b9c8c2; font-size: 14px; font-weight: 600; text-align: left; }
+.content .table td { border-bottom: 1px solid #2b4d42; padding: 10px 12px 10px 0; color: #fdfdf8; text-align: left; }
+@media only screen and (max-width: 600px) {
+.inner { width: 100% !important; }
+.outer-cell { padding: 24px 12px !important; }
+.inner-cell { padding: 28px 20px !important; }
+}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body style="margin: 0; padding: 0; background-color: #0a3f30;">
+<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#0f5c44" style="background-color: #0f5c44; background-image: radial-gradient(900px 600px at 50% 20%, #1b7a5b, #0f5c44 60%, #0a3f30);">
+<tr>
+<td class="outer-cell" align="center" style="padding: 40px 16px 48px;">
+<table class="inner" width="560" cellpadding="0" cellspacing="0" role="presentation" style="width: 560px; max-width: 100%;">
+{% block header %}{% endblock %}
+<tr>
+<td class="inner-cell" bgcolor="#0b3427" style="padding: 36px 32px; border: 1px solid #2b4d42; border-radius: 16px; background-color: #0b3427; font-family: 'Fredoka', 'Trebuchet MS', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #fdfdf8; text-align: left;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+<td class="content" style="color: #fdfdf8; font-size: 16px; line-height: 1.6;">
+{% block content %}{% endblock %}
+</td>
+</tr>
+<tr>
+<td class="fine-print" style="padding-top: 8px; color: #b9c8c2; font-size: 14px; line-height: 1.6;">
+{% block subcopy %}{% endblock %}
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td align="center" style="padding-top: 24px; font-family: 'Fredoka', 'Trebuchet MS', Helvetica, Arial, sans-serif;">
+{% block footer %}{% endblock %}
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</body>
+</html>

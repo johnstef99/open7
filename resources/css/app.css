@@ -1,0 +1,661 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './open7.css';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+/* Installed on iOS, the page runs under the status bar and the home indicator (black-translucent with viewport-fit=cover),
+   so whatever sits at the screen's edges moves clear of them. Everywhere else the insets are zero.
+   iOS blurs the strip just below the status bar too, so the top gets about 18px more than the inset itself. */
+:root {
+    --top-inset: calc(env(safe-area-inset-top) * 1.3);
+}
+header {
+    padding-top: calc(14px + var(--top-inset));
+    padding-right: max(26px, env(safe-area-inset-right));
+    padding-left: max(26px, env(safe-area-inset-left));
+}
+.theme-menu {
+    top: calc(58px + var(--top-inset));
+}
+.chat-toasts {
+    top: calc(76px + var(--top-inset));
+}
+.scoreboard-overlay {
+    padding-top: calc(24px + var(--top-inset));
+}
+#controls {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+}
+@media (max-width: 700px) {
+    header {
+        padding-top: calc(10px + var(--top-inset));
+        padding-right: max(12px, env(safe-area-inset-right));
+        padding-left: max(12px, env(safe-area-inset-left));
+    }
+    .theme-menu {
+        top: calc(58px + var(--top-inset));
+    }
+    .chat-toasts {
+        top: calc(68px + var(--top-inset));
+    }
+    .scoreboard-overlay {
+        padding-top: 0;
+    }
+    .scoreboard-panel {
+        padding-top: calc(14px + var(--top-inset));
+    }
+    .scoreboard-close {
+        top: calc(12px + var(--top-inset));
+    }
+    #controls {
+        bottom: calc(9px + env(safe-area-inset-bottom));
+    }
+    .game-menu-open .header-actions {
+        max-height: calc(100dvh - 85px - var(--top-inset) - env(safe-area-inset-bottom));
+    }
+}
+
+/* Reactions: a round button opens the emotes, and each reaction pops up on the player's tile. */
+.reaction-picker {
+    position: fixed;
+    right: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+body:has(#controls:not(:empty)) .reaction-picker {
+    bottom: calc(116px + env(safe-area-inset-bottom));
+}
+.reaction-toggle {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    background: #102d25;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    font-size: 24px;
+    line-height: 1;
+}
+.reaction-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    width: min(300px, calc(100vw - 36px));
+    padding: 10px 10px 12px;
+    background: #102d25;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+}
+.reaction-grid .reaction {
+    font-size: 20px;
+    padding: 6px 0;
+}
+.reaction-grid.cooling .reaction {
+    opacity: 0.4;
+    cursor: default;
+}
+.reaction-cooldown {
+    position: absolute;
+    right: 12px;
+    bottom: 4px;
+    left: 12px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--gold);
+    transform-origin: left;
+    animation: reaction-cooldown linear forwards;
+}
+.tile-reaction {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    /* Centered, because the tile's corners hold the name and the score. */
+    translate: -50% 0;
+    z-index: 5;
+    font-size: 34px;
+    line-height: 1;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+    pointer-events: none;
+    animation: tile-reaction 3s ease-out forwards;
+}
+.lobby-reaction {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 22px;
+    line-height: 1;
+    vertical-align: middle;
+    animation: tile-reaction 3s ease-out forwards;
+}
+@keyframes reaction-cooldown {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+@keyframes tile-reaction {
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.4);
+    }
+    12% {
+        opacity: 1;
+        transform: translateY(0) scale(1.25);
+    }
+    22% {
+        transform: scale(1);
+    }
+    80% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-14px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tile-reaction,
+    .lobby-reaction {
+        animation: none;
+    }
+}
+@media (max-width: 700px) {
+    .reaction-picker {
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    /* Out of the action bar's tap zone for the whole game, so a turn change can't put Stay under a finger. */
+    body:has(#gameView) .reaction-picker {
+        bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+    /* Opponent tiles clip their card fans here, so the reaction pops up over the cards instead of above the tile. */
+    .opponent .tile-reaction {
+        top: 50%;
+        translate: -50% -50%;
+    }
+    .reaction-grid {
+        width: min(300px, calc(100vw - 16px));
+    }
+}
+.auth-panel form button {
+    width: 100%;
+    margin-top: 8px;
+}
+header h1 a {
+    color: inherit;
+    text-decoration: none;
+}
+.notice-toasts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.notice-toasts .chat-toast span {
+    white-space: normal;
+}
+.invite-panel {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.invite-panel h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+.chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+}
+.chip-list button {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+.quick-match {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 14px 0 18px;
+    padding: 14px 16px;
+    border: 1px solid rgba(242, 179, 61, 0.45);
+    border-radius: 12px;
+    background: rgba(242, 179, 61, 0.08);
+}
+.quick-match p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+.countdown-note {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(242, 179, 61, 0.12);
+    color: var(--gold);
+}
+.player-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted currentColor;
+}
+.people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 20px;
+}
+.person-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+}
+.person-row .actions {
+    display: flex;
+    gap: 6px;
+}
+.person-row button {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+.period-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 16px;
+}
+.period-tabs a {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: inherit;
+    text-decoration: none;
+    font-size: 14px;
+}
+.period-tabs a[aria-current='page'] {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin: 16px 0 22px;
+}
+.stat-grid div {
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    text-align: center;
+}
+.stat-grid strong {
+    display: block;
+    font-size: 26px;
+    color: var(--gold);
+}
+.stat-grid small {
+    color: var(--muted);
+}
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.history-table th,
+.history-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+}
+.history-table .won {
+    color: var(--gold);
+}
+@media (max-width: 520px) {
+    .history-table .hide-narrow {
+        display: none;
+    }
+}
+.link-button {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gold);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.account-settings form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.account-settings h3 {
+    margin: 0 0 4px;
+}
+.account-settings form button {
+    align-self: flex-start;
+    width: auto;
+}
+.danger-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+button.danger {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+}
+.nav-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+.connection-banner {
+    position: fixed;
+    z-index: 80;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #162c27;
+    color: #fff2c8;
+    font-size: 14px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.public-option {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 18px;
+}
+.public-option small {
+    opacity: 0.75;
+    line-height: 1.4;
+}
+
+@media (max-width: 420px) {
+    .modes .mode {
+        flex: 1;
+        min-width: 0;
+    }
+    .modes .mode span {
+        display: block;
+        text-align: center;
+        padding-inline: 8px;
+    }
+}
+
+.page-panel {
+    width: min(1040px, 100%);
+    max-width: 760px;
+}
+@media (max-width: 700px) {
+    .page-panel {
+        margin: 16px auto;
+        padding: 20px 16px;
+    }
+}
+a {
+    color: inherit;
+}
+.muted a {
+    color: var(--gold);
+    font-weight: 600;
+}
+.header-actions .scoreboard-button {
+    color: #ffe08a;
+    background: #205945;
+}
+.leave-game {
+    margin-top: 12px;
+}
+.lobby-grid {
+    grid-template-columns: minmax(360px, 0.9fr) 1.1fr;
+}
+@media (max-width: 860px) {
+    .lobby-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.modes {
+    flex-wrap: wrap;
+}
+.account-settings .availability-callout {
+    margin: 0 0 22px;
+}
+.account-settings form:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.danger-zone p {
+    margin: 0 0 8px;
+}
+
+.card-test {
+    padding: 0 26px 40px;
+}
+.card-test section {
+    margin: 26px 0;
+}
+.card-test h3 {
+    margin: 0 0 10px;
+    color: var(--gold);
+}
+.card-test-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Desktop has room for bigger cards, which keeps the art's detail; phones keep their own sizes below 701px. */
+@media (min-width: 701px) {
+    .card,
+    .card.back,
+    .second-chance-burn .second-chance-blocked-card {
+        --w: 68px;
+    }
+    .card.small {
+        --w: 52px;
+    }
+    #turnInfo .pending-card-preview {
+        --w: 84px;
+    }
+}
+
+/* A finger needs about 44px to land on a control, so touch screens give every button at least that. */
+@media (pointer: coarse) {
+    button {
+        min-height: 44px;
+    }
+    .install-dismiss {
+        min-width: 44px;
+    }
+    .scoreboard-close {
+        width: 44px;
+        height: 44px;
+    }
+    /* The bot's Remove pill stays small in the roster, but its tap area grows to finger size. */
+    .remove-bot {
+        position: relative;
+        min-height: 0;
+    }
+    .remove-bot::after {
+        content: '';
+        position: absolute;
+        inset: -11px -6px;
+    }
+}
+
+.error-panel {
+    margin-inline: max(16px, calc((100% - 520px) / 2));
+    text-align: center;
+}
+.error-status {
+    margin: 0 0 6px;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+.error-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+/* On phones every player's column fits the screen: names shorten and rounds show just their number. */
+@media (max-width: 700px) {
+    .scoreboard-table {
+        font-size: 13px;
+    }
+    .scoreboard-table th,
+    .scoreboard-table td {
+        padding: 10px 3px;
+    }
+    .scoreboard-table th:first-child,
+    .scoreboard-table td:first-child {
+        width: 52px;
+        min-width: 52px;
+        padding-left: 8px;
+    }
+    .scoreboard-table thead th {
+        font-size: 12px;
+    }
+    .scoreboard-table tfoot th,
+    .scoreboard-table tfoot td {
+        font-size: 14px;
+    }
+    .round-word {
+        display: none;
+    }
+}
+
+/* On phones a floating instruction would cover the very players it asks you to pick, so the table's turn line
+   carries it instead. */
+.pick-hint {
+    display: none;
+}
+@media (max-width: 700px) {
+    #controls.target-picker {
+        display: none;
+    }
+    .pick-hint {
+        display: block;
+        flex-basis: 100%;
+        color: var(--gold);
+        font-weight: 700;
+    }
+}
+
+.legal h3 {
+    margin: 26px 0 8px;
+    color: var(--gold);
+}
+.legal p,
+.legal li {
+    line-height: 1.55;
+}
+.legal ul {
+    padding-left: 20px;
+}
+.legal li + li {
+    margin-top: 6px;
+}
+.legal-note {
+    margin: 4px 0 12px;
+    font-size: 13px;
+}
+.legal-links {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+.legal-links a {
+    color: var(--muted);
+}
+
+/* Landscape phones are too short for a bar along the bottom, which would sit over the last row of players.
+   The controls stand in a column on the right instead, and the table makes room for them. */
+@media (orientation: landscape) and (max-height: 500px) {
+    body:has(#controls:not(:empty)) main {
+        padding-right: calc(170px + env(safe-area-inset-right));
+    }
+    #controls,
+    #controls.target-picker {
+        top: 50%;
+        right: max(10px, env(safe-area-inset-right));
+        bottom: auto;
+        left: auto;
+        width: 150px;
+        max-width: none;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 18px;
+        transform: translateY(-50%);
+    }
+    #controls button.big,
+    #controls:has(> button.big:nth-child(2):last-child) > button.big {
+        flex: none;
+        width: 100%;
+        padding: 12px 8px;
+        font-size: 16px;
+    }
+    #controls.target-picker {
+        display: flex;
+    }
+    #controls.target-picker .pick-note {
+        flex: none;
+        font-size: 14px;
+        line-height: 1.35;
+    }
+    .pick-hint {
+        display: none;
+    }
+    body:has(#gameView) .reaction-picker,
+    body:has(#controls:not(:empty)) .reaction-picker {
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+}

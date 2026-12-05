@@ -1,0 +1,7 @@
+{#- Extend this view to write an email: put the body in `content`, and optionally fine print in `subcopy`. -#}
+{% extends "laravel::mail.layout" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block header %}{{ mail.header(app_name, app_url, logo=mail_logo) }}{% endblock %}
+
+{% block footer %}{% call mail.footer() %}See you at the table. &middot; <a href="{{ app_url }}" style="color: #b9c8c2; text-decoration: underline;">{{ app_name }}</a>{% endcall %}{% endblock %}
