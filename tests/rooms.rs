@@ -235,6 +235,8 @@ async fn joining_the_waitlist_keeps_the_turn_clock(app: Application) -> laravel:
     let mut room = rooms::start(&room, &users[0]).await?;
     let deadline_at = Some((laravel::now() + 10.seconds()).timestamp());
     update!(room { deadline_at }).await?;
+    // Postgres keeps microseconds, so compare against the deadline as stored rather than Linux's nanosecond clock.
+    let deadline_at = fresh(&room).await?.deadline_at;
 
     app.post(&route!(handlers::seat::store, &room)?)
         .acting_as(&User::factory().create().await?)
