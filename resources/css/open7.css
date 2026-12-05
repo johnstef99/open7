@@ -27,6 +27,8 @@ html {
 
 html {
     touch-action: manipulation;
+    /* Buttons and cards have their own pressed styles, so the browser's tap flash only covers them. */
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
