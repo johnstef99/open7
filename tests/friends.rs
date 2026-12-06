@@ -167,3 +167,25 @@ async fn blocking_ends_the_friendship_and_silences_requests(app: Application) ->
 
     Ok(())
 }
+
+#[laravel::test]
+async fn blocking_clears_friendships_both_ways(app: Application) -> laravel::Result<()> {
+    let ada = User::factory().create().await?;
+    let bob = friends_with(&ada).await?;
+    create!(Friendship {
+        user_id: bob.id,
+        friend_id: ada.id,
+        accepted_at: laravel::now(),
+    })
+    .await?;
+
+    app.post("/blocks")
+        .acting_as(&ada)
+        .form([("user_id", bob.id.to_string())])
+        .await
+        .assert_redirect();
+
+    app.assert_database_count("friendships", 0).await;
+
+    Ok(())
+}

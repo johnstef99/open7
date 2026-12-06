@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import CardView from '../../components/CardView';
 import Layout from '../../components/Layout';
 import ModeOptions, { type RoomOptions } from '../../components/ModeOptions';
+import { type Voice, VoiceDock, VoiceTag, useVoice } from '../../components/VoiceChat';
 import { formatMode, ruleLabel } from '../../lib/cards';
 import { send } from '../../lib/http';
 import { captureTable, playCardMotions, playShuffle, throwActionCard } from '../../lib/motion';
@@ -53,7 +54,17 @@ type FriendSummary = { id: string; name: string };
 
 const isUser = (id: string) => /^\d+$/.test(id);
 
-export default function Show({ code, game, friends }: { code: string; game: RoomView; friends: FriendSummary[] }) {
+export default function Show({
+    code,
+    game,
+    friends,
+    friendsInVoice,
+}: {
+    code: string;
+    game: RoomView;
+    friends: FriendSummary[];
+    friendsInVoice: string[];
+}) {
     const { errors } = usePage<SharedProps>().props;
     const { snapshot: snap, you, names } = game;
     const name = useCallback((id: string) => (id === you ? 'You' : (names[id] ?? 'Player')), [names, you]);
@@ -74,6 +85,7 @@ export default function Show({ code, game, friends }: { code: string; game: Room
     const previousPending = useRef(snap.pendingInteraction);
     const wasMyDecision = useRef(false);
     const seenCards = useRef(new Set(snap.players.flatMap((player) => player.tableau.map((card) => card.id))));
+    const voice = useVoice(code, you, friends, friendsInVoice);
 
     const { channel } = useEchoPresence<Reaction>(`rooms.${code}`, 'reaction', ({ userId, name: who, emote }) => {
         const id = Date.now() + Math.random();
@@ -234,6 +246,7 @@ export default function Show({ code, game, friends }: { code: string; game: Room
                     name={name}
                     online={online}
                     reactions={reactions}
+                    voice={voice}
                     busy={busy}
                     visit={visit}
                 />
@@ -301,6 +314,7 @@ export default function Show({ code, game, friends }: { code: string; game: Room
                                         newCards={newCards}
                                         feedback={feedback[player.id]}
                                         reaction={reactions[player.id]}
+                                        voice={voice}
                                         play={play}
                                         busy={busy}
                                     />
@@ -339,6 +353,7 @@ export default function Show({ code, game, friends }: { code: string; game: Room
                                 newCards={newCards}
                                 feedback={feedback[you]}
                                 reaction={reactions[you]}
+                                voice={voice}
                                 play={play}
                                 busy={busy}
                             />
@@ -373,6 +388,7 @@ export default function Show({ code, game, friends }: { code: string; game: Room
             {(errors.move ?? errors.invitation) && <div id="statusBar">{errors.move ?? errors.invitation}</div>}
 
             {snap.players.some((player) => player.id === you) && <ReactionPicker onReact={react} />}
+            <VoiceDock voice={voice} friends={friends} />
             <p className="sr-only" aria-live="polite">
                 {lastReaction}
             </p>
@@ -491,6 +507,7 @@ interface PlayerAreaProps {
     newCards: Set<number>;
     feedback?: { label: string; kind: string };
     reaction?: TileReaction;
+    voice: Voice;
     play: (move: Move) => void;
     busy: boolean;
     mine?: boolean;
@@ -504,6 +521,7 @@ function PlayerArea({
     newCards,
     feedback,
     reaction,
+    voice,
     play,
     busy,
     mine = false,
@@ -571,6 +589,7 @@ function PlayerArea({
                             <span className="bot-tag">BOT</span>
                         </>
                     )}
+                    <VoiceTag voice={voice} id={player.id} you={game.you} />
                     {offline && <span className="muted"> · offline</span>}{' '}
                     {player.roundStatus !== 'PLAYING' && (
                         <span className={`status-tag ${player.roundStatus}`}>{STATUS_LABELS[player.roundStatus]}</span>
@@ -773,11 +792,12 @@ interface LobbyProps {
     name: (id: string) => string;
     online: Set<string>;
     reactions: Record<string, TileReaction>;
+    voice: Voice;
     busy: boolean;
     visit: Visit;
 }
 
-function Lobby({ code, game, friends, name, online, reactions, busy, visit }: LobbyProps) {
+function Lobby({ code, game, friends, name, online, reactions, voice, busy, visit }: LobbyProps) {
     const { errors } = usePage<SharedProps>().props;
     const snap = game.snapshot;
     const config = snap.config;
@@ -828,6 +848,7 @@ function Lobby({ code, game, friends, name, online, reactions, busy, visit }: Lo
                             </>
                         )}
                         {player.id === snap.hostPlayerId && ' 👑'}
+                        <VoiceTag voice={voice} id={player.id} you={game.you} />
                         {reactions[player.id] && (
                             <span key={reactions[player.id].id} className="lobby-reaction" aria-hidden="true">
                                 {reactions[player.id].emote}

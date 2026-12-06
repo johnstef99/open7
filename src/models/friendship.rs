@@ -2,7 +2,7 @@ use laravel::auth::policy;
 use laravel::model::{BelongsTo, model};
 use laravel::time::Timestamp;
 
-use crate::models::User;
+use crate::models::{User, UserBlock};
 
 /// A friend request from `user_id` to `friend_id`, which becomes a friendship once accepted.
 #[model]
@@ -31,20 +31,35 @@ impl Friendship {
             .await
     }
 
+    /// Accepted friends, leaving out anyone blocked either way in case a stale friendship row survived.
     pub async fn friend_ids(user_id: u64) -> laravel::Result<Vec<u64>> {
         let friendships = Friendship::query()
             .filter(Friendship::accepted_at.is_not_null())
             .filter(Friendship::user_id.eq(user_id) | Friendship::friend_id.eq(user_id))
             .get()
             .await?;
+        let blocked = UserBlock::between_user_and(user_id).await?;
 
-        Ok(friendships.iter().map(|friendship| friendship.other(user_id)).collect())
+        Ok(friendships
+            .iter()
+            .map(|friendship| friendship.other(user_id))
+            .filter(|id| !blocked.contains(id))
+            .collect())
     }
 
     pub async fn are_friends(a: u64, b: u64) -> laravel::Result<bool> {
-        Ok(Friendship::between(a, b)
-            .await?
-            .is_some_and(|friendship| friendship.is_accepted()))
+        if UserBlock::exists(a, b).await? || UserBlock::exists(b, a).await? {
+            return Ok(false);
+        }
+
+        Friendship::query()
+            .filter(Friendship::accepted_at.is_not_null())
+            .filter(
+                (Friendship::user_id.eq(a) & Friendship::friend_id.eq(b))
+                    | (Friendship::user_id.eq(b) & Friendship::friend_id.eq(a)),
+            )
+            .exists()
+            .await
     }
 
     pub fn is_accepted(&self) -> bool {

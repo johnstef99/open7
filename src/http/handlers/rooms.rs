@@ -6,6 +6,8 @@ pub mod presence;
 pub mod reactions;
 pub mod seat;
 pub mod settings;
+pub mod signals;
+pub mod voice;
 
 use std::collections::HashMap;
 
@@ -15,7 +17,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::actions::rooms;
+use crate::actions::{self, rooms};
 use crate::events::{LobbyUpdated, RoomUpdated};
 use crate::game::{GameEvent, LegalMoves, LobbyOptions, Mode, Phase, Snapshot, legal_moves};
 use crate::models::{Friendship, Room, User};
@@ -90,12 +92,18 @@ pub async fn show(Authenticated(user): Authenticated<User>, room: Room) -> larav
         .into_iter()
         .map(|friend| json!({ "id": friend.id.to_string(), "name": friend.name }))
         .collect();
+    let friends_in_voice: Vec<String> = actions::voice::friends_in_voice(&room, user.id)
+        .await?
+        .into_iter()
+        .map(|peer| peer.user_id)
+        .collect();
 
     Ok(inertia::render(
         "Rooms/Show",
         props! {
             code => &code,
             friends => friends,
+            friendsInVoice => friends_in_voice,
             game => inertia::lazy(async move || RoomView::of(&room, &user).await)
                 .live(inertia::on(&RoomUpdated { code: code.clone() })?),
         },
