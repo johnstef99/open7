@@ -3128,11 +3128,14 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 name = "open7"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "hmac 0.12.1",
  "laravel-rust",
  "mimalloc",
  "rand 0.9.5",
  "serde",
  "serde_json",
+ "sha1 0.10.7",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

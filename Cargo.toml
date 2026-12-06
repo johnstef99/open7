@@ -10,11 +10,14 @@ publish = false
 name = "app"
 
 [dependencies]
+base64 = "0.22"
+hmac = "0.12"
 laravel-rust = { version = "0.2", features = ["database-postgres", "redis", "reverb"] }
 mimalloc = "0.1"
 rand = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha1 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"

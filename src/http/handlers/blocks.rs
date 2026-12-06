@@ -3,6 +3,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::actions::voice;
 use crate::models::{Friendship, User, UserBlock, UserBlockPolicy};
 
 #[laravel::input]
@@ -25,7 +26,8 @@ pub async fn store(
     }
 
     db::transaction(async |_| {
-        if let Some(friendship) = Friendship::between(user.id, input.user_id).await? {
+        // Two requests sent at once can leave a row each way, so clear them all.
+        while let Some(friendship) = Friendship::between(user.id, input.user_id).await? {
             friendship.delete().await?;
         }
         if !UserBlock::exists(user.id, input.user_id).await? {
@@ -39,6 +41,7 @@ pub async fn store(
         Ok(())
     })
     .await?;
+    voice::hang_up(user.id, input.user_id).await?;
 
     Ok(Redirect::back())
 }

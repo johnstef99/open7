@@ -47,6 +47,12 @@ export default function Privacy({ contactEmail }: { contactEmail: string }) {
                     Other players see your display name, your profile with its stats and recent games, and your place in
                     the rankings. They never see your email address.
                 </p>
+                <p>
+                    Voice chat is off until you join it, and only connects you with friends in the same room. Your audio
+                    goes straight between your browsers, so those friends’ browsers learn your IP address. When a direct
+                    connection isn’t possible, the encrypted audio may pass through a relay server we run. We never
+                    hear, record or store voice chat. Everyone in the room can see when you’re in voice.
+                </p>
 
                 <h3>Why we use it</h3>
                 <p>
@@ -62,6 +68,10 @@ export default function Privacy({ contactEmail }: { contactEmail: string }) {
                     <li>
                         Your browser’s push service (from Apple, Google or Mozilla, for example), which delivers
                         notifications if you turn them on.
+                    </li>
+                    <li>
+                        Cloudflare’s public STUN server, which tells your browser its public IP address when you join
+                        voice chat, so friends can reach you. It never carries your audio.
                     </li>
                     <li>Bunny Fonts, which serves the game’s font and so sees your IP address when the page loads.</li>
                 </ul>

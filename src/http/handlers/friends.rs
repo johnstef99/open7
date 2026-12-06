@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::actions::notifications::{self, Notice};
+use crate::actions::voice;
 use crate::models::{Friendship, FriendshipPolicy, User, UserBlock};
 
 #[derive(Serialize)]
@@ -176,7 +177,11 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, request: Request)
     let friendship: Friendship = request.model("friend").await?;
     user.authorize(FriendshipPolicy::delete, &friendship).await?;
 
+    let (accepted, pair) = (friendship.is_accepted(), (friendship.user_id, friendship.friend_id));
     friendship.delete().await?;
+    if accepted {
+        voice::hang_up(pair.0, pair.1).await?;
+    }
 
     Ok(Redirect::back())
 }

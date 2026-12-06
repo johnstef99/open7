@@ -64,6 +64,11 @@ pub fn routes(route: &mut Router) {
             resource!(rooms::presence)
                 .single()
                 .middleware(Throttle::per_minute(20).bucket("presence"));
+            resource!(rooms::voice)
+                .single()
+                .middleware(Throttle::per_minute(30).bucket("voice"));
+            // Each call trickles a dozen or so network candidates, and a tab may call several friends at once.
+            resource!(rooms::signals::{store}).middleware(Throttle::per_minute(600).bucket("voice-signals"));
             resource!(rooms::invitations::{store}).middleware(Throttle::per_minute(10).bucket("invitations"));
 
             resource!(friends::{index, store, update, destroy}).middleware(Throttle::per_minute(30).bucket("friends"));
