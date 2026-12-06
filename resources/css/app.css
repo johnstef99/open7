@@ -600,6 +600,57 @@ a {
 .legal li + li {
     margin-top: 6px;
 }
+.how-to-play ol {
+    padding-left: 22px;
+}
+.rule-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+}
+.rule-jump a {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--gold);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.how-to-play h3 {
+    scroll-margin-top: 80px;
+}
+.rule-cards {
+    margin: 10px 0;
+}
+.rule-cards > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.rule-cards figcaption {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 13px;
+}
+.rule-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 10px 0;
+}
+.rule-card .rule-cards {
+    flex: none;
+    margin: 0;
+}
+.rule-card p {
+    margin: 0;
+}
+.rule-start {
+    margin-top: 28px;
+    text-align: center;
+}
 .legal-note {
     margin: 4px 0 12px;
     font-size: 13px;

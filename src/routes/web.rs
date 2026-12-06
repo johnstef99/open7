@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    account, blocks, cards, friends, passwords, players, privacy, push_subscription, quick_match, rankings,
-    registration, rooms, session, terms, verification,
+    account, blocks, cards, friends, how_to_play, passwords, players, privacy, push_subscription, quick_match,
+    rankings, registration, rooms, session, terms, verification,
 };
 
 pub fn routes(route: &mut Router) {
@@ -79,6 +79,7 @@ pub fn routes(route: &mut Router) {
         });
 
     // Readable by anyone, signed in or not, since sign-up links to them.
+    resource!(how_to_play::{show}).single();
     resource!(privacy::{show}).single();
     resource!(terms::{show}).single();
 
