@@ -117,9 +117,15 @@ export default function Layout({ title, children, actions, inRoom = false }: Pro
                                 Theme
                             </button>
                             {inRoom ? (
-                                <Link as="button" href="/">
-                                    Lobby
-                                </Link>
+                                <>
+                                    <Link as="button" href="/">
+                                        Lobby
+                                    </Link>
+                                    {/* A new tab, so reading the rules doesn't leave the game. */}
+                                    <button type="button" onClick={() => window.open('/how-to-play', '_blank')}>
+                                        How to play
+                                    </button>
+                                </>
                             ) : (
                                 <>
                                     <Link as="button" href="/friends">
@@ -135,6 +141,9 @@ export default function Layout({ title, children, actions, inRoom = false }: Pro
                                     </Link>
                                     <Link as="button" href="/rankings" id="leaderboardBtn">
                                         Rankings
+                                    </Link>
+                                    <Link as="button" href="/how-to-play">
+                                        How to play
                                     </Link>
                                     <Link as="button" href={`/players/${auth.user.id}`}>
                                         Profile
