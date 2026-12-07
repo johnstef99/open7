@@ -74,6 +74,7 @@ header {
 }
 .header-actions button {
     padding: 6px 11px;
+    white-space: nowrap;
 }
 body.room-active #leaderboardBtn,
 body.room-active #inviteBtn,
@@ -2687,7 +2688,8 @@ button:focus-visible,
     text-align: center;
 }
 
-@media (max-width: 700px) {
+/* The full nav needs about 1100px to fit on one line; below that it collapses into the menu. */
+@media (max-width: 1100px) {
     header {
         align-items: center;
         min-height: 64px;

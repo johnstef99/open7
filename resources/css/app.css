@@ -56,6 +56,8 @@ header {
     #controls {
         bottom: calc(9px + env(safe-area-inset-bottom));
     }
+}
+@media (max-width: 1100px) {
     .game-menu-open .header-actions {
         max-height: calc(100dvh - 85px - var(--top-inset) - env(safe-area-inset-bottom));
     }
