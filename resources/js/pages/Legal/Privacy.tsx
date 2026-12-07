@@ -7,7 +7,7 @@ export default function Privacy({ contactEmail }: { contactEmail: string }) {
         <Layout title="Privacy policy">
             <article className="panel page-panel legal">
                 <h2>Privacy policy</h2>
-                <p className="muted">Last updated 5 December 2026</p>
+                <p className="muted">Last updated 7 December 2026</p>
 
                 <p>
                     Open7 is a free card game you play with friends in your browser. This page explains what we store
@@ -58,7 +58,8 @@ export default function Privacy({ contactEmail }: { contactEmail: string }) {
                 <p>
                     Only to run the game: signing you in, verifying your email, resetting your password, keeping score,
                     connecting you with friends, sending the notifications you asked for, and stopping abuse. We don’t
-                    show ads, we don’t use analytics or tracking cookies, and we never sell your data.
+                    show ads, we don’t use analytics or tracking cookies, and we never sell your data. When something
+                    breaks, we use error reports to find and fix it.
                 </p>
 
                 <h3>Who else handles it</h3>
@@ -74,7 +75,18 @@ export default function Privacy({ contactEmail }: { contactEmail: string }) {
                         voice chat, so friends can reach you. It never carries your audio.
                     </li>
                     <li>Bunny Fonts, which serves the game’s font and so sees your IP address when the page loads.</li>
+                    <li>
+                        Sentry, which receives error reports and performance traces from our server and your browser.
+                        When an error happens in your browser, it also gets a short recording of the page leading up to
+                        it, with all text and inputs hidden. Reports include your browser, device, IP address and the
+                        page you were on, and are deleted after a limited time.
+                    </li>
                 </ul>
+                <p>
+                    Our servers and Sentry are in the United States, so your data is stored there. Each provider is
+                    bound by data protection terms, including the EU’s standard contractual clauses or the EU–US Data
+                    Privacy Framework, which protect your data when it leaves the European Union.
+                </p>
 
                 <h3>How long we keep it</h3>
                 <p>

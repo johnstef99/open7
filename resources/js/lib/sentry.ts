@@ -14,7 +14,7 @@ if (typeof window !== 'undefined' && dsn) {
             Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] }),
         ],
         tracesSampleRate: local ? 1.0 : 0.1,
-        replaysSessionSampleRate: local ? 1.0 : 0.1,
+        replaysSessionSampleRate: 0,
         replaysOnErrorSampleRate: 1.0,
     });
 }
