@@ -4,7 +4,12 @@ import Layout from '../../components/Layout';
 import LegalLinks from '../../components/LegalLinks';
 import Notifications from '../../components/Notifications';
 
-export default function Edit({ account }: { account: { name: string; email: string } }) {
+export default function Edit({ account }: { account: { name: string; email: string | null } }) {
+    const { email } = account;
+    if (email === null) {
+        return <GuestAccount name={account.name} />;
+    }
+
     return (
         <Layout title="Account">
             <section className="panel auth-panel account-settings">
@@ -27,13 +32,7 @@ export default function Edit({ account }: { account: { name: string; email: stri
                             {errors.name && <p className="error">{errors.name}</p>}
                             <label className="field">
                                 Email
-                                <input
-                                    type="email"
-                                    name="email"
-                                    autoComplete="email"
-                                    defaultValue={account.email}
-                                    required
-                                />
+                                <input type="email" name="email" autoComplete="email" defaultValue={email} required />
                             </label>
                             {errors.email && <p className="error">{errors.email}</p>}
                             <small className="muted">Changing your email asks you to verify the new one.</small>
@@ -110,6 +109,53 @@ export default function Edit({ account }: { account: { name: string; email: stri
                         </div>
                     )}
                 </Form>
+                <LegalLinks />
+            </section>
+        </Layout>
+    );
+}
+
+function GuestAccount({ name }: { name: string }) {
+    return (
+        <Layout title="Account">
+            <section className="panel auth-panel account-settings">
+                <h2>Guest account</h2>
+                <p className="muted">
+                    You’re playing as <strong>{name}</strong>. Add an email and password to keep your games and friends
+                    and sign in from other devices. Logging out deletes a guest account.
+                </p>
+
+                <Form action="/account/registration" method="post" resetOnError={['password', 'password_confirmation']}>
+                    {({ errors, processing }) => (
+                        <>
+                            <h3>Save your account</h3>
+                            <label className="field">
+                                Email
+                                <input type="email" name="email" autoComplete="email" required />
+                            </label>
+                            {errors.email && <p className="error">{errors.email}</p>}
+                            <label className="field">
+                                Password
+                                <input type="password" name="password" autoComplete="new-password" required />
+                            </label>
+                            {errors.password && <p className="error">{errors.password}</p>}
+                            <label className="field">
+                                Confirm password
+                                <input
+                                    type="password"
+                                    name="password_confirmation"
+                                    autoComplete="new-password"
+                                    required
+                                />
+                            </label>
+                            <button className="primary" type="submit" disabled={processing}>
+                                Save account
+                            </button>
+                        </>
+                    )}
+                </Form>
+
+                <Notifications />
                 <LegalLinks />
             </section>
         </Layout>

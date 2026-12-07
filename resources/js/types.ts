@@ -14,6 +14,7 @@ export type Category = 'NUMBER' | 'MODIFIER' | 'ACTION';
 export interface User {
     id: string;
     name: string;
+    guest: boolean;
 }
 
 export interface SharedProps {

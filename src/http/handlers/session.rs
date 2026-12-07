@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
+use crate::actions::accounts;
 use crate::http::handlers::rooms;
 use crate::models::User;
 
@@ -45,7 +46,12 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     Ok(Redirect::intended(rooms::index, ()))
 }
 
+/// Logs out. A guest can't log back in, so their account goes with it.
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+    if let Some(guest) = auth.user().await?.filter(User::is_guest) {
+        accounts::delete_guest(guest).await?;
+    }
+
     auth.logout().await?;
 
     inertia.clear_history();

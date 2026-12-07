@@ -2,6 +2,7 @@ pub mod account;
 pub mod blocks;
 pub mod cards;
 pub mod friends;
+pub mod guest_session;
 pub mod how_to_play;
 pub mod passwords;
 pub mod players;

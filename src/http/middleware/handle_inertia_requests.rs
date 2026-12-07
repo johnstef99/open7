@@ -21,9 +21,11 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => 0,
         };
 
+        let user = user.map(|user| json!({ "id": user.id.to_string(), "name": user.name, "guest": user.is_guest() }));
+
         Ok(props! {
             name => laravel::config().app.name.clone(),
-            auth => json!({ "user": user.map(|user| json!({ "id": user.id.to_string(), "name": user.name })) }),
+            auth => json!({ "user": user }),
             vapidPublicKey => laravel::config().section::<WebPush>().public_key.clone(),
             friendRequests => friend_requests,
         })

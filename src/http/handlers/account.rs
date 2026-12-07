@@ -1,4 +1,5 @@
 pub mod password;
+pub mod registration;
 
 use laravel::auth::{Auth, EmailVerification};
 use laravel::hash::Password;
@@ -6,9 +7,9 @@ use laravel::inertia::{self, Inertia, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::actions::rooms;
+use crate::actions::accounts;
 use crate::http::handlers::session;
-use crate::models::{Room, User};
+use crate::models::User;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -31,17 +32,24 @@ pub async fn edit(Authenticated(user): Authenticated<User>) -> Page {
     inertia::render(
         "Account/Edit",
         props! {
-            account => props! { name => &user.name, email => &user.email },
+            account => props! {
+                name => &user.name,
+                email => (!user.is_guest()).then_some(&user.email),
+            },
         },
     )
 }
 
-/// Saves the name and email. A new email has to be verified again before the user can keep playing.
+/// Saves the name and email. A new email has to be verified again before the user can keep playing. Guests save theirs through `registration`.
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     verification: EmailVerification<User>,
     Valid(form): Valid<AccountDetails>,
 ) -> laravel::Result<Redirect> {
+    if user.is_guest() {
+        laravel::abort!(404);
+    }
+
     let name = form.name.trim();
 
     if form.email == user.email {
@@ -62,21 +70,15 @@ pub async fn update(
     Ok(Redirect::back())
 }
 
-/// Deletes the account after the user confirms their password. Their seats go to bots so running games can finish.
+/// Deletes the account after the user confirms their password. Guests delete theirs by logging out.
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     auth: Auth<User>,
     inertia: Inertia,
     Valid(_): Valid<DeleteAccount>,
 ) -> laravel::Result<Redirect> {
-    for room in Room::query().get().await? {
-        if room.user_ids().contains(&user.id) {
-            rooms::leave(&room, &user).await?;
-        }
-    }
-
     auth.logout().await?;
-    user.delete().await?;
+    accounts::delete(user).await?;
     inertia.clear_history();
 
     Ok(redirect!(session::create))
