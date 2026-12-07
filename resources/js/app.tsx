@@ -1,3 +1,4 @@
+import './lib/sentry';
 import '../css/app.css';
 import { createInertiaApp, router, socketId } from '@inertiajs/react';
 import { echo as inertiaEcho } from '@inertiajs/react/echo';

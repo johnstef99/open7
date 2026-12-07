@@ -4,8 +4,13 @@ use laravel::inertia::props;
 use laravel::prelude::*;
 use laravel::rate_limit::TooManyAttempts;
 use laravel::{Application, inertia, model};
+use sentry::integrations::tracing::{ErrorLayer, LogLayer};
+use sentry::protocol::Context;
+use sentry::{ClientInitGuard, ClientOptions, IntoDsn};
+use tracing_subscriber::Layer;
+use tracing_subscriber::filter::LevelFilter;
 
-use crate::config::services::Mailpit;
+use crate::config::services::{Mailpit, Sentry};
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::mail::MailpitTransport;
 use crate::models::User;
@@ -20,7 +25,21 @@ pub fn configure() -> ApplicationBuilder {
         .with_config(|config, _| {
             config.mail.add_mailer("mailpit", MailerConfig::custom("mailpit"));
         })
+        .with_logging(|logging, _| {
+            logging.layer(ErrorLayer::new().with_filter(LevelFilter::ERROR));
+            logging.layer(LogLayer::new().with_filter(LevelFilter::INFO));
+        })
         .with_services(|app| {
+            app.singleton(|app| async move {
+                let config = app.config();
+                let mut options = ClientOptions::new()
+                    .environment(config.app.env.as_str().to_owned())
+                    .maybe_release(sentry::release_name!())
+                    .before_send(|event| (!is_logged_panic(&event)).then_some(event));
+                options.dsn = config.section::<Sentry>().dsn.as_deref().into_dsn()?;
+
+                Ok(sentry::init(options))
+            });
             app.mail().extend("mailpit", async |app, _mailer| {
                 let url = app.config().section::<Mailpit>().url.clone();
 
@@ -56,6 +75,18 @@ pub fn configure() -> ApplicationBuilder {
                     .append(example_middleware);
             });
         })
+        // Sentry is set up here rather than in `main` so it reads `.env` and catches panics in handlers.
+        .booted(|app| async move { app.resolve::<ClientInitGuard>().await.map(drop) })
+}
+
+/// Sentry's panic hook already reports panics with a stack trace, so drop the copy Laravel logs at `error`.
+fn is_logged_panic(event: &sentry::protocol::Event) -> bool {
+    let Some(Context::Other(fields)) = event.contexts.get("Rust Tracing Fields") else {
+        return false;
+    };
+
+    event.logger.as_deref() == Some("laravel::errors")
+        && fields.get("type").and_then(|kind| kind.as_str()) == Some("laravel::errors::panic::Panic")
 }
 
 fn wait_message(error: &TooManyAttempts) -> String {

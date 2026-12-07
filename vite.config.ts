@@ -1,4 +1,5 @@
 import inertia from '@inertiajs/vite';
+import { sentryVitePlugin } from '@sentry/bundler-plugins/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import react from '@vitejs/plugin-react';
@@ -27,6 +28,8 @@ export default defineConfig({
         react(),
         tailwindcss(),
         wgslVitePlugin(),
+        // Uploads hidden source maps only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set.
+        sentryVitePlugin(),
     ]),
     server: {
         host: 'localhost',
