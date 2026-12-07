@@ -12,11 +12,18 @@ pub struct User {
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    /// Guests play without signing up, so they have no password until they save their account.
+    pub fn is_guest(&self) -> bool {
+        self.password.is_none()
+    }
 }
 
 impl From<&User> for Address {
@@ -36,6 +43,10 @@ impl UserFactory {
             email_verified_at: laravel::now(),
             password: "password",
         })
+    }
+
+    pub fn guest(self) -> Self {
+        self.state(|user, _| user.password(None::<PasswordHash>))
     }
 
     pub fn unverified(self) -> Self {

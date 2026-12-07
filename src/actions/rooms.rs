@@ -646,6 +646,10 @@ async fn record_results(room_code: &str, state: &GameState) -> laravel::Result<(
         .filter(|player| player.id.parse::<u64>().is_ok())
         .count();
 
+    // Seats of deleted accounts stay with the bots that finished them, but have no one left to record...
+    let ids = state.players.iter().filter_map(|player| player.id.parse::<u64>().ok());
+    let remaining: HashSet<u64> = User::find_many(ids).await?.into_iter().map(|user| user.id).collect();
+
     let game = create!(Game {
         room_code,
         // Games against bots alone stay on profiles but not in the rankings, so wins can't be farmed.
@@ -653,7 +657,10 @@ async fn record_results(room_code: &str, state: &GameState) -> laravel::Result<(
         mode: serde_json::to_value(config.mode)?.as_str().unwrap_or_default(),
         target_score: config.target_score,
         variant_rules: serde_json::to_value(config.variant_rules)?,
-        winner_id: winner.as_deref().and_then(|id| id.parse::<u64>().ok()),
+        winner_id: winner
+            .as_deref()
+            .and_then(|id| id.parse::<u64>().ok())
+            .filter(|id| remaining.contains(id)),
     })
     .await?;
 
@@ -661,7 +668,7 @@ async fn record_results(room_code: &str, state: &GameState) -> laravel::Result<(
     standings.sort_by_key(|player| std::cmp::Reverse(player.total_score));
 
     for (index, player) in standings.into_iter().enumerate() {
-        let Ok(user_id) = player.id.parse::<u64>() else {
+        let Some(user_id) = player.id.parse::<u64>().ok().filter(|id| remaining.contains(id)) else {
             continue;
         };
 

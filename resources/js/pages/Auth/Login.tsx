@@ -36,6 +36,9 @@ export default function Login() {
                 <p className="muted">
                     New here? <Link href="/register">Create an account</Link>
                 </p>
+                <Link href="/guest" as="button" className="guest-button">
+                    Play as guest
+                </Link>
                 <InstallCard />
                 <LegalLinks />
             </section>

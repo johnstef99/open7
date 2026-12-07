@@ -4,14 +4,18 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    account, blocks, cards, friends, how_to_play, passwords, players, privacy, push_subscription, quick_match,
-    rankings, registration, rooms, session, terms, verification,
+    account, blocks, cards, friends, guest_session, how_to_play, passwords, players, privacy, push_subscription,
+    quick_match, rankings, registration, rooms, session, terms, verification,
 };
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
+        route.get("/guest", guest_session::create);
+        route
+            .post("/guest", guest_session::store)
+            .middleware(Throttle::per_hour(10).bucket("guest"));
         route.get("/register", registration::create);
         route
             .post("/register", registration::store)
@@ -43,6 +47,9 @@ pub fn routes(route: &mut Router) {
         route
             .put("/account/password", account::password::update)
             .middleware(Throttle::per_minute(6).bucket("password"));
+        route
+            .post("/account/registration", account::registration::store)
+            .middleware(Throttle::per_hour(10).bucket("register"));
     });
 
     route

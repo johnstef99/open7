@@ -193,7 +193,8 @@ body:has(#controls:not(:empty)) .reaction-picker {
         width: min(300px, calc(100vw - 16px));
     }
 }
-.auth-panel form button {
+.auth-panel form button,
+.auth-panel .guest-button {
     width: 100%;
     margin-top: 8px;
 }

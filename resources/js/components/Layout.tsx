@@ -63,6 +63,12 @@ export default function Layout({ title, children, actions, inRoom = false }: Pro
     };
 
     const logout = async () => {
+        if (
+            auth.user?.guest &&
+            !confirm('Log out of your guest account? It will be deleted, with its games and friends.')
+        ) {
+            return;
+        }
         await unsubscribe().catch(() => undefined);
         router.post('/logout');
     };

@@ -2,7 +2,7 @@ mod inspire;
 
 use laravel::schedule::{self, Schedule};
 
-use crate::actions::rooms;
+use crate::actions::{accounts, rooms};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
@@ -11,8 +11,18 @@ fn schedule(schedule: &mut Schedule) {
         .name("sweep-rooms")
         .every_minute()
         .without_overlapping();
+
+    schedule
+        .call(prune_guests)
+        .name("prune-guests")
+        .daily()
+        .without_overlapping();
 }
 
 pub async fn sweep_rooms() -> laravel::Result<()> {
     rooms::sweep().await
+}
+
+pub async fn prune_guests() -> laravel::Result<()> {
+    accounts::prune_guests().await
 }
