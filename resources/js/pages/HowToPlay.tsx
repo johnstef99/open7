@@ -224,6 +224,14 @@ export default function HowToPlay() {
                     </li>
                 </ul>
 
+                <p>
+                    Open7 is open source. Found a bug or have an idea?{' '}
+                    <a href="https://github.com/johnstef99/open7/issues" target="_blank" rel="noopener noreferrer">
+                        Open an issue on GitHub
+                    </a>
+                    .
+                </p>
+
                 {auth.user ? (
                     <p className="rule-start">
                         <Link className="primary" as="button" href="/">
