@@ -8,7 +8,7 @@ import Notifications from '../../components/Notifications';
 import { formatMode } from '../../lib/cards';
 import type { Mode, Phase, SharedProps } from '../../types';
 
-interface OpenRoom {
+interface RoomListing {
     code: string;
     phase: Phase;
     mode: Mode;
@@ -19,14 +19,20 @@ interface OpenRoom {
     startsInMs: number | null;
 }
 
-function status(room: OpenRoom): string {
+function status(room: RoomListing): string {
     if (room.phase === 'LOBBY' && room.startsInMs !== null) return 'Quick match, starting soon';
     if (room.phase === 'LOBBY') return 'Open lobby';
     if (room.phase === 'GAME_OVER') return 'Game finished';
     return `Round ${room.roundNumber}`;
 }
 
-export default function Index({ rooms }: { rooms: OpenRoom[] }) {
+function summary(room: RoomListing): string {
+    const players = room.players.map((player) => `${player.name} ${player.score}`).join(' · ') || 'No players';
+
+    return room.waiting > 0 ? `${players} · ${room.waiting} waiting` : players;
+}
+
+export default function Index({ rooms, yourRooms }: { rooms: RoomListing[]; yourRooms: RoomListing[] }) {
     const { auth, errors } = usePage<SharedProps>().props;
     const [options, setOptions] = useState<RoomOptions>(DEFAULT_OPTIONS);
     const [creating, setCreating] = useState(false);
@@ -45,6 +51,29 @@ export default function Index({ rooms }: { rooms: OpenRoom[] }) {
         <Layout title="Lobby">
             <section className="panel" id="connectView">
                 <h2>Join a game, {auth.user?.name}</h2>
+                {yourRooms.length > 0 && (
+                    <section className="social-card your-games">
+                        <h3>Your games</h3>
+                        <div className="active-games">
+                            {yourRooms.map((room) => (
+                                <article key={room.code} className="game-listing">
+                                    <div>
+                                        <strong>{room.code}</strong>
+                                        <span>
+                                            {status(room)} · {formatMode(room.mode)} · {room.targetScore}
+                                        </span>
+                                        <small>{summary(room)}</small>
+                                    </div>
+                                    <div>
+                                        <Link as="button" className="primary" href={`/rooms/${room.code}`}>
+                                            Rejoin
+                                        </Link>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+                )}
                 <div className="quick-match">
                     <div>
                         <strong>Quick match</strong>
@@ -87,12 +116,7 @@ export default function Index({ rooms }: { rooms: OpenRoom[] }) {
                                         <span>
                                             {status(room)} · {formatMode(room.mode)} · {room.targetScore}
                                         </span>
-                                        <small>
-                                            {room.players
-                                                .map((player) => `${player.name} ${player.score}`)
-                                                .join(' · ') || 'No players'}
-                                            {room.waiting > 0 && ` · ${room.waiting} waiting`}
-                                        </small>
+                                        <small>{summary(room)}</small>
                                     </div>
                                     <div>
                                         {room.phase === 'LOBBY' && room.players.length < 6 ? (

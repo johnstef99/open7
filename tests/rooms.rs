@@ -105,6 +105,28 @@ async fn the_lobby_lists_only_public_rooms(app: Application) -> laravel::Result<
 }
 
 #[laravel::test]
+async fn the_lobby_lists_the_games_you_are_in(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let (playing, users) = lobby_with(2).await?;
+    let playing = rooms::start(&playing, &users[0]).await?;
+    let (waiting, others) = lobby_with(2).await?;
+    let waiting = rooms::start(&waiting, &others[0]).await?;
+    let waiting = rooms::join(&waiting, &users[1]).await?;
+    lobby_with(1).await?;
+
+    app.get("/")
+        .acting_as(&users[1])
+        .await
+        .assert_inertia()
+        .has_count("yourRooms", 2)
+        .equals("yourRooms.0.code", waiting.code.as_str())
+        .equals("yourRooms.1.code", playing.code.as_str());
+    drop(queue);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_host_makes_a_room_public(app: Application) -> laravel::Result<()> {
     let (room, users) = lobby_with(1).await?;
 

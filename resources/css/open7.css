@@ -588,6 +588,9 @@ main {
 .games-card {
     grid-row: span 2;
 }
+.your-games {
+    margin-top: 14px;
+}
 .global-chat-card {
     padding-bottom: 0;
     overflow: hidden;

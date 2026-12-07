@@ -67,11 +67,12 @@ impl RoomOptions {
     }
 }
 
-pub async fn index() -> laravel::Result<Page> {
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Rooms/Index",
         props! {
             rooms => inertia::lazy(open_rooms).live(inertia::on(&LobbyUpdated)?),
+            yourRooms => listings(&rooms_of(&user).await?).await?,
         },
     ))
 }
@@ -175,7 +176,7 @@ fn millis_until(moment: Timestamp) -> i64 {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct OpenRoom {
+struct RoomListing {
     code: String,
     phase: String,
     mode: Mode,
@@ -194,13 +195,32 @@ struct Seat {
     is_bot: bool,
 }
 
-async fn open_rooms() -> laravel::Result<Vec<OpenRoom>> {
+async fn open_rooms() -> laravel::Result<Vec<RoomListing>> {
     let rooms = Room::query()
         .filter(Room::is_public.eq(true))
         .order_by(Room::created_at.desc())
         .limit(50)
         .get()
         .await?;
+
+    listings(&rooms).await
+}
+
+/// Rooms the user has a seat in, including one a bot took over while they were away, or is waiting to join.
+async fn rooms_of(user: &User) -> laravel::Result<Vec<Room>> {
+    Room::query()
+        .filter(
+            Room::state
+                .path("players")
+                .json_contains(json!([{ "id": user.id.to_string() }]))
+                | Room::waitlist.json_contains(user.id),
+        )
+        .order_by(Room::updated_at.desc())
+        .get()
+        .await
+}
+
+async fn listings(rooms: &[Room]) -> laravel::Result<Vec<RoomListing>> {
     let user_ids: Vec<u64> = rooms.iter().flat_map(Room::user_ids).collect();
     let names: HashMap<String, String> = User::find_many(user_ids)
         .await?
@@ -229,7 +249,7 @@ async fn open_rooms() -> laravel::Result<Vec<OpenRoom>> {
                 })
                 .collect();
 
-            OpenRoom {
+            RoomListing {
                 code: room.code.clone(),
                 phase: room.state.phase.name(),
                 mode: room.state.config.mode,
