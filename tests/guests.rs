@@ -115,6 +115,34 @@ async fn saving_the_account_keeps_the_guest_signed_in(app: Application) -> larav
 }
 
 #[laravel::test]
+async fn a_second_save_cannot_overwrite_the_first(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let guest = User::factory().guest().create().await?;
+    let save = |email: &'static str, password: &'static str| {
+        app.post("/account/registration").acting_as(&guest).form([
+            ("email", email),
+            ("password", password),
+            ("password_confirmation", password),
+        ])
+    };
+
+    save("ada@example.com", "correct-horse-battery")
+        .await
+        .assert_redirect_to("/verify-email");
+    save("bob@example.com", "another-long-password")
+        .await
+        .assert_not_found();
+
+    assert_eq!(User::find_or_fail(guest.id).await?.email, "ada@example.com");
+    app.post("/login")
+        .form([("email", "ada@example.com"), ("password", "correct-horse-battery")])
+        .await
+        .assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn members_cannot_register_again(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 

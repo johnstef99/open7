@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use laravel::prelude::*;
 
 use crate::actions::rooms;
@@ -30,7 +28,6 @@ pub async fn delete_guest(guest: User) -> laravel::Result<()> {
 /// Deletes guests who haven't finished a game in 30 days and aren't at a table. They can't sign back in once their cookie is gone.
 pub async fn prune_guests() -> laravel::Result<()> {
     let cutoff = (laravel::now() - 30.days()).timestamp();
-    let seated: HashSet<u64> = Room::query().get().await?.iter().flat_map(Room::user_ids).collect();
     let guests = User::query()
         .filter(User::password.is_null())
         .filter(User::created_at.lt(cutoff))
@@ -38,22 +35,25 @@ pub async fn prune_guests() -> laravel::Result<()> {
         .await?;
 
     for guest in guests {
-        if seated.contains(&guest.id) {
-            continue;
-        }
-
         let played_lately = GameResult::query()
             .filter(GameResult::user_id.eq(guest.id))
             .filter(GameResult::created_at.gt(cutoff))
             .exists()
             .await?;
 
-        if !played_lately {
+        // Checked per guest rather than once up front, so someone who sits down during a long run is kept...
+        if !played_lately && !is_seated(&guest).await? {
             delete_guest(guest).await?;
         }
     }
 
     Ok(())
+}
+
+async fn is_seated(user: &User) -> laravel::Result<bool> {
+    let rooms = Room::query().get().await?;
+
+    Ok(rooms.iter().any(|room| room.user_ids().contains(&user.id)))
 }
 
 async fn leave_rooms(user: &User) -> laravel::Result<()> {

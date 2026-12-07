@@ -48,13 +48,11 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
 /// Logs out. A guest can't log back in, so their account goes with it.
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
-    let user = auth.user().await?;
-
-    auth.logout().await?;
-
-    if let Some(guest) = user.filter(User::is_guest) {
+    if let Some(guest) = auth.user().await?.filter(User::is_guest) {
         accounts::delete_guest(guest).await?;
     }
+
+    auth.logout().await?;
 
     inertia.clear_history();
 
