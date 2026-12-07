@@ -84,6 +84,30 @@ The [`Dockerfile`](Dockerfile) builds one image. With no arguments it serves the
 --force` once per deploy, and keep `queue:work`, `schedule:work` and `reverb:start` running beside it. Restart them
 all together when `APP_NAME` changes, because the cache and session names derive from it.
 
+### Error reporting (optional)
+
+Open7 can report errors, logs and traces to [Sentry](https://sentry.io). It stays off unless you configure it. Set
+these at runtime, using your server project's DSN and its OTLP traces endpoint and public key from **Client Keys
+(DSN)**:
+
+```ini
+SENTRY_DSN=
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=
+OTEL_EXPORTER_OTLP_TRACES_HEADERS="x-sentry-auth=sentry sentry_key=<public-key>"
+OTEL_TRACES_SAMPLER=parentbased_traceidratio
+OTEL_TRACES_SAMPLER_ARG=0.1
+```
+
+For the browser, pass your frontend project's DSN as the `VITE_SENTRY_DSN` build argument. To make production stack
+traces readable, also pass `SENTRY_ORG` and `SENTRY_PROJECT`, and a Sentry auth token as the `sentry_auth_token`
+build secret. The build then uploads source maps and leaves them out of the image:
+
+```shell
+SENTRY_AUTH_TOKEN=... docker build \
+    --build-arg VITE_SENTRY_DSN=... --build-arg SENTRY_ORG=... --build-arg SENTRY_PROJECT=... \
+    --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN .
+```
+
 ## License
 
 Open7 is open source under the [MIT license](LICENSE.md).

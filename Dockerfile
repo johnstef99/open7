@@ -10,7 +10,11 @@ ARG VITE_REVERB_APP_KEY
 ARG VITE_REVERB_HOST
 ARG VITE_REVERB_PORT=443
 ARG VITE_REVERB_SCHEME=https
-RUN npm run build
+# Optional Sentry error reporting. The auth token is a build secret so it stays out of the image.
+ARG VITE_SENTRY_DSN
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN npm run build
 
 FROM rust:1.100-bookworm AS server
 WORKDIR /app

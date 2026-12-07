@@ -17,6 +17,7 @@
         "@inertiajs/react": "^3.11.0",
         "@inertiajs/vite": "^3.11.0",
         "@laravel/echo-react": "^2.6.3",
+        "@sentry/react": "^11.23.0",
         "@tailwindcss/vite": "^4.3.3",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -31,6 +32,7 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "devDependencies": {
+        "@sentry/bundler-plugins": "^11.23.0",
         "@types/node": "^22.13.5",
         "@vgpu/wgsl": "^0.6.0",
         "concurrently": "^10.0.6",
