@@ -2,6 +2,8 @@
 
 <p align="center">A real-time, push-your-luck card game to play with friends in the browser.</p>
 
+<p align="center"><strong><a href="https://open7.party">Play at open7.party</a></strong></p>
+
 ---
 
 Each turn you **hit** to flip a card or **stay** to bank your points. Flip a number you already have and you bust,
