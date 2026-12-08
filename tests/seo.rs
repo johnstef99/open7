@@ -2,14 +2,19 @@ use app::models::User;
 use laravel::testing::prelude::*;
 use laravel::url;
 
+/// CI runs without `APP_NAME`, so titles end in whatever the app is called there.
+fn titled(page: &str) -> String {
+    format!("{page} · {}", laravel::config().app.name)
+}
+
 #[laravel::test]
 async fn the_front_page_has_a_share_preview_and_is_indexable(app: Application) {
     app.get("/login")
         .await
         .assert_head()
-        .title("Free push-your-luck card game online · Open7")
+        .title(&titled("Free push-your-luck card game online"))
         .meta("robots", "index, follow")
-        .meta("og:title", "Free push-your-luck card game online · Open7")
+        .meta("og:title", &titled("Free push-your-luck card game online"))
         .meta("og:image", &url::to("/assets/share.jpg"))
         .meta("og:image:width", "1200")
         .meta("twitter:card", "summary_large_image")
@@ -20,16 +25,16 @@ async fn the_front_page_has_a_share_preview_and_is_indexable(app: Application) {
 #[laravel::test]
 async fn public_pages_are_indexable(app: Application) {
     for (url, title) in [
-        ("/guest", "Play as guest · Open7"),
-        ("/register", "Create an account · Open7"),
-        ("/how-to-play", "How to play · Open7"),
-        ("/privacy", "Privacy policy · Open7"),
-        ("/terms", "Terms · Open7"),
+        ("/guest", "Play as guest"),
+        ("/register", "Create an account"),
+        ("/how-to-play", "How to play"),
+        ("/privacy", "Privacy policy"),
+        ("/terms", "Terms"),
     ] {
         app.get(url)
             .await
             .assert_head()
-            .title(title)
+            .title(&titled(title))
             .meta("robots", "index, follow")
             .has("description")
             .has("og:image");
