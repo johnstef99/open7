@@ -7,8 +7,9 @@ set -euo pipefail
 art="$(cd "$(dirname "$0")" && pwd)"
 public="$art/../../../public/assets"
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
-shot="$(mktemp -t share).png"
-trap 'rm -f "$shot"' EXIT
+work="$(mktemp -d)"
+shot="$work/share.png"
+trap 'rm -rf "$work"' EXIT
 
 "$chrome" --headless --disable-gpu --hide-scrollbars --allow-file-access-from-files \
     --window-size=1200,630 --virtual-time-budget=5000 --screenshot="$shot" "file://$art/share.html" 2>/dev/null

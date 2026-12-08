@@ -1,4 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+
+import type { SharedProps } from '../types';
 
 interface Props {
     error: {
@@ -24,10 +26,11 @@ const MESSAGES: Record<number, string> = {
 // Shared props may be missing on an error page, so this page stands alone instead of using Layout.
 export default function Error({ error }: Props) {
     const title = TITLES[error.status] ?? 'Something went wrong';
+    const name = usePage<Partial<SharedProps>>().props.name ?? 'Open7';
 
     return (
         <>
-            <Head title={`${title} · Open7`} />
+            <Head title={`${title} · ${name}`} />
             <header>
                 <h1>
                     <Link href="/">
