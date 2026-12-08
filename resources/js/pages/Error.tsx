@@ -27,7 +27,7 @@ export default function Error({ error }: Props) {
 
     return (
         <>
-            <Head title={title} />
+            <Head title={`${title} · Open7`} />
             <header>
                 <h1>
                     <Link href="/">

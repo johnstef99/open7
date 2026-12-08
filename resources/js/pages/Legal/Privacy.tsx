@@ -4,7 +4,7 @@ import Layout from '../../components/Layout';
 
 export default function Privacy({ contactEmail }: { contactEmail: string }) {
     return (
-        <Layout title="Privacy policy">
+        <Layout>
             <article className="panel page-panel legal">
                 <h2>Privacy policy</h2>
                 <p className="muted">Last updated 7 December 2026</p>

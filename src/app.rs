@@ -1,5 +1,6 @@
 use laravel::config::mail::MailerConfig;
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Head, ImageType, OgImage, OgType, Robots, TwitterCard};
 use laravel::inertia::props;
 use laravel::prelude::*;
 use laravel::rate_limit::TooManyAttempts;
@@ -45,6 +46,29 @@ pub fn configure() -> ApplicationBuilder {
 
                 Ok(MailpitTransport { url })
             });
+        })
+        .with_head(|head, config| {
+            // Pages behind a login stay out of search results; the public ones opt in on their routes.
+            head.defaults(
+                Head::new()
+                    .description(
+                        "Open7 is a free push-your-luck card game. Draw cards, stay before you bust, and play online \
+                         with friends or bots, right in your browser.",
+                    )
+                    .canonical()
+                    .robots([Robots::NoIndex, Robots::Follow])
+                    .og_type(OgType::Website)
+                    .og_site_name(&config.app.name)
+                    .og_locale("en_US")
+                    .og_image(
+                        OgImage::new("/assets/share.jpg")
+                            .mime(ImageType::Jpeg)
+                            .size(1200, 630)
+                            .alt("Open7: a fanned hand of cards next to the game's name"),
+                    )
+                    .twitter_card(TwitterCard::SummaryLargeImage),
+            );
+            head.errors(Head::new().robots([Robots::NoIndex, Robots::Follow]));
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

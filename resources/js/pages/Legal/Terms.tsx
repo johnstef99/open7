@@ -4,7 +4,7 @@ import Layout from '../../components/Layout';
 
 export default function Terms({ contactEmail }: { contactEmail: string }) {
     return (
-        <Layout title="Terms">
+        <Layout>
             <article className="panel page-panel legal">
                 <h2>Terms</h2>
                 <p className="muted">Last updated 5 December 2026</p>

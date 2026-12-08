@@ -6,7 +6,7 @@ import LegalLinks from '../../components/LegalLinks';
 
 export default function Login() {
     return (
-        <Layout title="Log in">
+        <Layout>
             <section className="panel auth-panel">
                 <h2>Welcome back</h2>
                 <Form action="/login" method="post" resetOnError={['password']}>

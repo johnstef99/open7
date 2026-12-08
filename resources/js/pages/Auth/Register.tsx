@@ -6,7 +6,7 @@ import LegalLinks from '../../components/LegalLinks';
 
 export default function Register() {
     return (
-        <Layout title="Create an account">
+        <Layout>
             <section className="panel auth-panel">
                 <h2>Join the table</h2>
                 <Form action="/register" method="post" resetOnError={['password', 'password_confirmation']}>

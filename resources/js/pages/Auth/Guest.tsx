@@ -5,7 +5,7 @@ import LegalLinks from '../../components/LegalLinks';
 
 export default function Guest() {
     return (
-        <Layout title="Play as guest">
+        <Layout>
             <section className="panel auth-panel">
                 <h2>Play as guest</h2>
                 <Form action="/guest" method="post">

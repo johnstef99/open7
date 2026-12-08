@@ -47,7 +47,7 @@ export default function HowToPlay() {
     const { auth } = usePage<SharedProps>().props;
 
     return (
-        <Layout title="How to play">
+        <Layout>
             <article className="panel page-panel legal how-to-play">
                 <h2>How to play</h2>
                 <p className="muted">
