@@ -1,5 +1,7 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
+use laravel::head::schema::{Thing, WebSite};
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -22,8 +24,21 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
-    inertia::render("Auth/Login", ())
+pub async fn create() -> laravel::Result<Page> {
+    let home = route!(rooms::index)?;
+    head::merge(
+        Head::new().schema(WebSite::new().name("Open7").url(&home)).schema(
+            Thing::new("VideoGame")
+                .set("name", "Open7")
+                .set("url", &home)
+                .set("genre", ["Card game", "Party game"])
+                .set("gamePlatform", "Web browser")
+                .set("playMode", ["MultiPlayer", "SinglePlayer"])
+                .set("isAccessibleForFree", true),
+        ),
+    );
+
+    Ok(inertia::render("Auth/Login", ()))
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {

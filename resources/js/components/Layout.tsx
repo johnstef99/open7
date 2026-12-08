@@ -10,7 +10,8 @@ import ThemeMenu from './ThemeMenu';
 import Toasts from './Toasts';
 
 interface Props {
-    title: string;
+    /** Public pages leave this out, since their routes set a title search engines see too. */
+    title?: string;
     children: ReactNode;
     /** Extra header buttons for the current page, like the room badge. */
     actions?: ReactNode;
@@ -20,7 +21,7 @@ interface Props {
 let syncedUserId: string | null = null;
 
 export default function Layout({ title, children, actions, inRoom = false }: Props) {
-    const { auth, friendRequests, vapidPublicKey } = usePage<SharedProps>().props;
+    const { auth, friendRequests, name, vapidPublicKey } = usePage<SharedProps>().props;
     const [menuOpen, setMenuOpen] = useState(false);
     const [themeOpen, setThemeOpen] = useState(false);
     const [sound, setSound] = useState(true);
@@ -75,7 +76,7 @@ export default function Layout({ title, children, actions, inRoom = false }: Pro
 
     return (
         <>
-            <Head title={title} />
+            {title && <Head title={`${title} · ${name}`} />}
             <header className={menuOpen ? 'game-menu-open' : ''}>
                 <h1>
                     <Link href="/">

@@ -1,22 +1,34 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
+use laravel::head::{Head, Robots};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
     account, blocks, cards, friends, guest_session, how_to_play, passwords, players, privacy, push_subscription,
-    quick_match, rankings, registration, rooms, session, terms, verification,
+    quick_match, rankings, registration, robots, rooms, session, sitemap, terms, verification,
 };
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
-        route.get("/login", session::create);
+        // Signed-out visitors to `/` land here, so it doubles as the game's front page.
+        route
+            .get("/login", session::create)
+            .with_head(public().title("Free push-your-luck card game online"));
         route.post("/login", session::store);
-        route.get("/guest", guest_session::create);
+        route.get("/guest", guest_session::create).with_head(
+            public()
+                .title("Play as guest")
+                .description("Jump into a game of Open7 without signing up. Pick a name and play."),
+        );
         route
             .post("/guest", guest_session::store)
             .middleware(Throttle::per_hour(10).bucket("guest"));
-        route.get("/register", registration::create);
+        route.get("/register", registration::create).with_head(
+            public()
+                .title("Create an account")
+                .description("Sign up for Open7 to keep your friends, rankings, and games across devices."),
+        );
         route
             .post("/register", registration::store)
             .middleware(Throttle::per_hour(10).bucket("register"));
@@ -86,9 +98,19 @@ pub fn routes(route: &mut Router) {
         });
 
     // Readable by anyone, signed in or not, since sign-up links to them.
-    resource!(how_to_play::{show}).single();
-    resource!(privacy::{show}).single();
-    resource!(terms::{show}).single();
+    resource!(how_to_play::{show})
+        .single()
+        .with_head(public().title("How to play").description(
+            "The rules of Open7: hit to draw a card, stay to bank your points, and bust if you draw a number twice. \
+             Covers scoring, action cards, and the Classic, Vengeance, and Mixed decks.",
+        ));
+    resource!(privacy::{show})
+        .single()
+        .with_head(public().title("Privacy policy"));
+    resource!(terms::{show}).single().with_head(public().title("Terms"));
+
+    route.get("/robots.txt", robots::show);
+    route.get("/sitemap.xml", sitemap::show);
 
     // A local-only test sheet of the card art.
     resource!(cards::{index});
@@ -96,4 +118,9 @@ pub fn routes(route: &mut Router) {
     route
         .fallback(async || laravel::abort(404))
         .without_middleware::<PreventRequestForgery>();
+}
+
+/// Search engines may list these pages; every other page defaults to `noindex`.
+fn public() -> Head {
+    Head::new().robots([Robots::Index, Robots::Follow])
 }
