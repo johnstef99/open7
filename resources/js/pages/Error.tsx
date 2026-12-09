@@ -12,7 +12,6 @@ interface Props {
 const TITLES: Record<number, string> = {
     403: 'Not allowed',
     404: 'Nothing here',
-    419: 'Page expired',
     429: 'Slow down',
     503: 'Back soon',
 };
@@ -20,7 +19,6 @@ const TITLES: Record<number, string> = {
 const MESSAGES: Record<number, string> = {
     403: 'You don’t have access to this page.',
     404: 'This page doesn’t exist, or the room has closed.',
-    419: 'This page sat open too long. Go back and try again.',
 };
 
 // Shared props may be missing on an error page, so this page stands alone instead of using Layout.

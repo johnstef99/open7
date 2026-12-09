@@ -394,7 +394,7 @@ export class VoiceCall {
     private async heartbeat(): Promise<void> {
         const response = await send(`/rooms/${this.code}/voice`, 'PUT', { peer: this.tab }).catch(() => null);
         if (response?.status === 409) return this.leave('Voice moved to your other tab.', { tell: false });
-        if (response && [401, 403, 404, 419].includes(response.status)) {
+        if (response && [401, 403, 404].includes(response.status)) {
             return this.leave('Voice chat ended. Join again to keep talking.', { tell: false });
         }
         if (!response?.ok) {
