@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEchoPresence } from '@laravel/echo-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import CardView from '../../components/CardView';
 import Layout from '../../components/Layout';
@@ -8,7 +8,7 @@ import ModeOptions, { type RoomOptions } from '../../components/ModeOptions';
 import { type Voice, VoiceDock, VoiceTag, useVoice } from '../../components/VoiceChat';
 import { formatMode, ruleLabel } from '../../lib/cards';
 import { send } from '../../lib/http';
-import { captureTable, playCardMotions, playShuffle, throwActionCard } from '../../lib/motion';
+import { captureTable, playCardMotions, playOutcome, playShuffle, throwActionCard } from '../../lib/motion';
 import { playEventSound, playReaction, playYourTurn } from '../../lib/sound';
 import type { GameEvent, PublicPlayer, RoomView, SharedProps, Snapshot, TurnStatus } from '../../types';
 
@@ -84,8 +84,12 @@ export default function Show({
     const tableShots = useRef<ReturnType<typeof captureTable>>(new Map());
     const previousPending = useRef(snap.pendingInteraction);
     const wasMyDecision = useRef(false);
-    const seenCards = useRef(new Set(snap.players.flatMap((player) => player.tableau.map((card) => card.id))));
     const voice = useVoice(code, you, friends, friendsInVoice);
+
+    const [panel, setPanel] = useState<'voice' | 'reactions' | null>(null);
+    useEffect(() => {
+        if (voice.state.message || voice.state.audioBlocked) setPanel('voice');
+    }, [voice.state.message, voice.state.audioBlocked]);
 
     const { channel } = useEchoPresence<Reaction>(`rooms.${code}`, 'reaction', ({ userId, name: who, emote }) => {
         const id = Date.now() + Math.random();
@@ -131,11 +135,12 @@ export default function Show({
 
     // Runs before paint, while the previous capture still knows where each card used to be.
     useLayoutEffect(() => {
+        const before = tableShots.current;
+        tableShots.current = captureTable();
         if (game.version > motionVersion.current) {
             motionVersion.current = game.version;
-            playCardMotions(game.events, previousPending.current, tableShots.current, name);
+            playCardMotions(game.events, previousPending.current, before, name);
         }
-        tableShots.current = captureTable();
         previousPending.current = snap.pendingInteraction;
     }, [game.version, game.events, snap.pendingInteraction, name]);
 
@@ -183,13 +188,6 @@ export default function Show({
         wasMyDecision.current = myDecision;
     }, [myDecision]);
 
-    const newCards = useMemo(() => {
-        const visible = snap.players.flatMap((player) => player.tableau.map((card) => card.id));
-        const fresh = new Set(visible.filter((id) => !seenCards.current.has(id)));
-        seenCards.current = new Set(visible);
-        return fresh;
-    }, [snap]);
-
     const visit = useCallback(
         (method: 'post' | 'put' | 'delete', url: string, data: Payload = {}, onSuccess?: () => void) =>
             router.visit(url, {
@@ -227,13 +225,28 @@ export default function Show({
         !game.legalMoves.pendingAction?.validCardIds;
     const secondsLeft = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
     const badge = (
-        <button
-            className={snap.phase === 'LOBBY' ? 'room-badge' : 'room-badge scoreboard-button'}
-            type="button"
-            onClick={() => setScoreboardOpen(true)}
-        >
-            {snap.phase === 'LOBBY' ? `room ${code}` : 'Scoreboard'}
-        </button>
+        <>
+            <button
+                className={snap.phase === 'LOBBY' ? 'room-badge' : 'room-badge scoreboard-button'}
+                type="button"
+                onClick={() => setScoreboardOpen(true)}
+            >
+                {snap.phase === 'LOBBY' ? `room ${code}` : 'Scoreboard'}
+            </button>
+            {game.role === 'player' && snap.phase !== 'LOBBY' && snap.phase !== 'GAME_OVER' && (
+                <button
+                    type="button"
+                    className="leave-table"
+                    disabled={busy}
+                    onClick={() =>
+                        confirm('Leave this game? A bot will finish it for you.') &&
+                        visit('delete', `/rooms/${code}/seat`)
+                    }
+                >
+                    Leave game
+                </button>
+            )}
+        </>
     );
 
     return (
@@ -311,7 +324,6 @@ export default function Show({
                                         game={game}
                                         name={name}
                                         online={online}
-                                        newCards={newCards}
                                         feedback={feedback[player.id]}
                                         reaction={reactions[player.id]}
                                         voice={voice}
@@ -324,6 +336,7 @@ export default function Show({
                         <div id="centerRow">
                             <div className="pile">
                                 <button
+                                    id="drawPile"
                                     className="card back"
                                     type="button"
                                     aria-label="Draw a card"
@@ -350,7 +363,6 @@ export default function Show({
                                 game={game}
                                 name={name}
                                 online={online}
-                                newCards={newCards}
                                 feedback={feedback[you]}
                                 reaction={reactions[you]}
                                 voice={voice}
@@ -365,30 +377,34 @@ export default function Show({
                             </div>
                         )}
                     </div>
-
-                    <Controls code={code} game={game} name={name} busy={busy} play={play} visit={visit} />
-
-                    {game.role === 'player' && snap.phase !== 'GAME_OVER' && (
-                        <div className="row leave-game">
-                            <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                    confirm('Leave this game? A bot will finish it for you.') &&
-                                    visit('delete', `/rooms/${code}/seat`)
-                                }
-                            >
-                                Leave game
-                            </button>
-                        </div>
-                    )}
                 </section>
             )}
 
             {(errors.move ?? errors.invitation) && <div id="statusBar">{errors.move ?? errors.invitation}</div>}
 
-            {snap.players.some((player) => player.id === you) && <ReactionPicker onReact={react} />}
-            <VoiceDock voice={voice} friends={friends} />
+            <div className={snap.phase === 'LOBBY' ? 'room-tools' : 'table-dock'}>
+                <VoiceDock
+                    voice={voice}
+                    friends={friends}
+                    open={panel === 'voice'}
+                    setOpen={(open) => setPanel(open ? 'voice' : null)}
+                />
+                {snap.phase !== 'LOBBY' && (
+                    <>
+                        <Controls code={code} game={game} name={name} busy={busy} play={play} visit={visit} />
+                        <button className="round-summary" type="button" onClick={() => setScoreboardOpen(true)}>
+                            Round {snap.roundNumber} · Scores
+                        </button>
+                    </>
+                )}
+                {snap.players.some((player) => player.id === you) && (
+                    <ReactionPicker
+                        onReact={react}
+                        open={panel === 'reactions'}
+                        setOpen={(open) => setPanel(open ? 'reactions' : null)}
+                    />
+                )}
+            </div>
             <p className="sr-only" aria-live="polite">
                 {lastReaction}
             </p>
@@ -415,6 +431,12 @@ function animate(
 ) {
     playEventSound(event);
     const playerId = typeof event.playerId === 'string' ? event.playerId : '';
+
+    if (event.type === 'PLAYER_BUSTED' || event.type === 'OPEN_7_ACHIEVED' || event.type === 'GAME_ENDED') {
+        const id = event.type === 'GAME_ENDED' ? String(event.winnerPlayerId) : playerId;
+        const seat = document.querySelector<HTMLElement>(`#table [data-player-id="${CSS.escape(id)}"]`);
+        playOutcome(seat ?? document.getElementById('centerRow'), event.type);
+    }
 
     switch (event.type) {
         case 'CARD_DRAWN':
@@ -482,7 +504,7 @@ function TurnInfo({ snap, name, you }: { snap: Snapshot; name: (id: string) => s
             <>
                 <CardView
                     card={{ id: pending.sourceCardId, ruleId: pending.ruleId, category, sourceDeck: deck }}
-                    className="pending-card-preview tableau-card-enter"
+                    className="pending-card-preview"
                 />
                 <span>
                     {name(pending.awaitingPlayerId)} {pending.awaitingPlayerId === you ? 'play' : 'plays'}{' '}
@@ -504,7 +526,6 @@ interface PlayerAreaProps {
     game: RoomView;
     name: (id: string) => string;
     online: Set<string>;
-    newCards: Set<number>;
     feedback?: { label: string; kind: string };
     reaction?: TileReaction;
     voice: Voice;
@@ -518,7 +539,6 @@ function PlayerArea({
     game,
     name,
     online,
-    newCards,
     feedback,
     reaction,
     voice,
@@ -601,18 +621,22 @@ function PlayerArea({
                     {mine && ' pts'}
                 </span>
             </div>
-            <div className={mine ? 'cards' : 'cards fan'}>
+            <div
+                className={mine ? 'cards' : 'cards fan'}
+                style={
+                    mine
+                        ? undefined
+                        : ({
+                              '--fan-slots': Math.max(1, Math.min(player.tableau.length - 1, 6)),
+                          } as React.CSSProperties)
+                }
+            >
                 {player.tableau.map((card) => (
                     <CardView
                         key={card.id}
                         card={card}
                         small={!mine}
-                        className={[
-                            straight.has(card.id) && 'straight-card',
-                            newCards.has(card.id) && 'tableau-card-enter',
-                        ]
-                            .filter(Boolean)
-                            .join(' ')}
+                        className={straight.has(card.id) ? 'straight-card' : ''}
                         onSelect={
                             selectableCards.has(card.id) && !busy
                                 ? () => play({ kind: 'card', card_id: card.id })
@@ -1003,8 +1027,15 @@ const REACTION_BURST = 3;
 const REACTION_REFILL_MS = 2000;
 
 /** A small button that opens the emotes; reactions themselves show on the players' tiles. */
-function ReactionPicker({ onReact }: { onReact: (emote: string) => Promise<Response> }) {
-    const [open, setOpen] = useState(false);
+function ReactionPicker({
+    onReact,
+    open,
+    setOpen,
+}: {
+    onReact: (emote: string) => Promise<Response>;
+    open: boolean;
+    setOpen: (open: boolean) => void;
+}) {
     const bucket = useRef({ tokens: REACTION_BURST, at: 0 });
     const [cooldown, setCooldown] = useState<{ until: number; ms: number } | null>(null);
 
@@ -1026,6 +1057,7 @@ function ReactionPicker({ onReact }: { onReact: (emote: string) => Promise<Respo
         state.tokens -= 1;
         if (state.tokens < 1) coolDown((1 - state.tokens) * REACTION_REFILL_MS);
 
+        setOpen(false);
         const response = await onReact(emote).catch(() => null);
         if (response?.status === 429) {
             const seconds = Number(response.headers.get('Retry-After')) || REACTION_REFILL_MS / 1000;

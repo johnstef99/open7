@@ -60,6 +60,7 @@ export default function ThemeMenu({ onClose }: { onClose: () => void }) {
                 {PRESETS.map(([name, value]) => (
                     <button
                         key={value}
+                        aria-pressed={color === value}
                         className={`theme-swatch ${color === value ? 'active' : ''}`}
                         type="button"
                         style={{ '--swatch': value } as React.CSSProperties}

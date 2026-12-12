@@ -82,11 +82,6 @@ body.room-active #logoutBtn {
     display: none;
 }
 
-.theme-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
 .theme-button::before {
     content: '';
     width: 13px;
@@ -96,16 +91,9 @@ body.room-active #logoutBtn {
     background: var(--felt-a);
 }
 .theme-menu {
-    position: absolute;
     z-index: 100;
-    top: 58px;
     right: 26px;
     width: min(320px, calc(100vw - 24px));
-    padding: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 16px;
-    background: #102d25;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
 }
 .theme-menu-heading {
     display: flex;
@@ -124,15 +112,11 @@ body.room-active #logoutBtn {
 }
 .theme-swatch {
     display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 9px;
     text-align: left;
 }
 .theme-swatch::before {
     content: '';
     width: 28px;
-    height: 28px;
     flex: 0 0 28px;
     border: 2px solid rgba(255, 255, 255, 0.65);
     border-radius: 50%;
@@ -513,10 +497,6 @@ body:has(#controls:not(:empty)) .chat-panel {
 }
 
 .scoreboard-button {
-    padding: 6px 13px;
-    border-radius: 999px;
-    background: rgba(8, 20, 16, 0.62);
-    color: var(--gold);
     font-weight: 700;
 }
 
@@ -532,14 +512,10 @@ h1 span {
 }
 
 .room-badge {
-    background: rgba(0, 0, 0, 0.35);
-    padding: 6px 14px;
     border-radius: 999px;
     font-size: 14px;
     letter-spacing: 1px;
     font-variant-numeric: tabular-nums;
-    color: #fff;
-    cursor: pointer;
 }
 .room-badge:hover,
 .room-badge:focus-visible {
@@ -572,16 +548,12 @@ main {
 }
 .social-grid {
     display: grid;
-    grid-template-columns: 0.7fr 1.3fr;
     gap: 14px;
     margin-top: 22px;
 }
 .social-card {
     min-width: 0;
-    padding: 16px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    background: rgba(0, 0, 0, 0.18);
 }
 .social-card h3 {
     margin: 0 0 12px;
@@ -853,8 +825,6 @@ button.primary:active:not(:disabled) {
 }
 
 .modes {
-    display: flex;
-    gap: 10px;
     margin-bottom: 14px;
 }
 .mode {
@@ -941,7 +911,6 @@ button.primary:active:not(:disabled) {
     justify-content: center;
     align-items: center;
     gap: 42px;
-    padding: 6px 0;
 }
 
 .pile {
@@ -1225,9 +1194,6 @@ button.primary:active:not(:disabled) {
     transform: translateY(-10px) scale(1.06);
 }
 
-.tableau-card-enter {
-    animation: flipIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-}
 .card.straight-card {
     outline: 3px solid var(--gold);
     box-shadow:
@@ -1240,35 +1206,7 @@ button.primary:active:not(:disabled) {
     font-weight: 700;
     letter-spacing: 0.04em;
 }
-@keyframes flipIn {
-    from {
-        transform: perspective(400px) rotateY(80deg) translateY(-34px);
-        opacity: 0;
-    }
-    to {
-        transform: none;
-        opacity: 1;
-    }
-}
-
-@keyframes bustShake {
-    0%,
-    100% {
-        transform: translateX(0);
-    }
-    20% {
-        transform: translateX(-7px);
-    }
-    40% {
-        transform: translateX(7px);
-    }
-    60% {
-        transform: translateX(-4px);
-    }
-    80% {
-        transform: translateX(4px);
-    }
-}
+#myArea.busted,
 .opponent.busted {
     border-color: var(--danger);
 }
@@ -1321,11 +1259,6 @@ button.primary:active:not(:disabled) {
     margin-left: 8px;
     font-size: 11px;
 }
-.busted-flash {
-    animation: bustShake 0.45s ease 2;
-    border-color: var(--danger) !important;
-}
-
 .player-target {
     cursor: pointer;
     outline: 3px solid var(--gold);
@@ -1705,7 +1638,6 @@ body.open7-celebrating::after {
 /* ---- Controls ---- */
 #controls {
     position: fixed;
-    bottom: 18px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -2007,7 +1939,6 @@ body.scoreboard-open {
         padding: 18px;
     }
     .social-grid {
-        grid-template-columns: 1fr;
         gap: 12px;
         margin-top: 16px;
     }
@@ -2049,8 +1980,6 @@ body.scoreboard-open {
         gap: 8px;
     }
     .theme-menu {
-        position: fixed;
-        top: 58px;
         right: 8px;
     }
 
@@ -2060,10 +1989,6 @@ body.scoreboard-open {
     .header-actions {
         min-width: 0;
         justify-content: flex-end;
-    }
-    .theme-button {
-        font-size: 0;
-        padding: 6px 8px !important;
     }
     .theme-button::before {
         width: 16px;
@@ -2083,18 +2008,11 @@ body.scoreboard-open {
     }
 
     .room-badge {
-        padding: 5px 10px;
-        font-size: 12px;
         letter-spacing: 0.5px;
-        white-space: nowrap;
     }
 
     .header-actions {
         gap: 5px;
-    }
-    .scoreboard-button {
-        padding: 5px 8px;
-        font-size: 11px;
     }
 
     .scoreboard-overlay {
@@ -2171,24 +2089,15 @@ body.scoreboard-open {
         padding: 4px 8px 88px;
     }
 
-    #table {
-        gap: 10px;
-    }
-
     #opponents {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
-        width: 100%;
-        min-height: 0;
         align-items: stretch;
     }
 
     .opponent {
         min-width: 0;
-        width: 100%;
-        min-height: 116px;
-        padding: 8px 9px;
         overflow: hidden;
     }
 
@@ -2215,23 +2124,8 @@ body.scoreboard-open {
         font-size: 9px;
     }
 
-    .opponent .cards {
-        min-height: 58px;
-        gap: 4px;
-    }
-
-    .opponent .card.small {
-        --w: 38px;
-    }
-    .opponent .cards.fan .card {
-        margin-right: -18px;
-    }
-
     #centerRow {
-        min-height: 92px;
-        gap: 12px;
         justify-content: space-between;
-        padding: 0 4px;
     }
 
     #centerRow .card {
@@ -2269,42 +2163,11 @@ body.scoreboard-open {
         font-size: 16px;
     }
     #myArea .cards {
-        min-height: 68px;
         gap: 5px;
-    }
-    #myArea .card {
-        --w: 48px;
-    }
-
-    #controls {
-        bottom: 9px;
-        width: calc(100% - 16px);
-        gap: 8px;
-        padding: 8px 10px;
-        /* Wrapped target choices are the primary interaction on small screens. */
-        z-index: 80;
-    }
-    #controls button.big {
-        font-size: 15px;
-        padding: 11px 21px;
-    }
-
-    #controls.target-picker {
-        width: calc(100% - 32px);
-        padding: 11px 16px;
-    }
-    #controls.target-picker .pick-note {
-        font-size: 16px;
     }
 
     #controls:has(> button.big:nth-child(2):last-child) {
         flex-wrap: nowrap;
-    }
-    #controls:has(> button.big:nth-child(2):last-child) > button.big {
-        flex: 1 1 0;
-        min-width: 0;
-        padding-inline: 12px;
-        white-space: nowrap;
     }
 
     #statusBar {
@@ -2413,21 +2276,6 @@ body.scoreboard-open {
     }
 }
 
-@media (max-width: 390px) {
-    .opponent {
-        min-height: 106px;
-    }
-    .opponent .card.small {
-        --w: 34px;
-    }
-    .opponent .cards.fan .card {
-        margin-right: -17px;
-    }
-    #myArea .card {
-        --w: 44px;
-    }
-}
-
 .testing-tools {
     position: fixed;
     z-index: 45;
@@ -2467,10 +2315,6 @@ body.scoreboard-open {
 }
 
 /* Small moments of feedback throughout a round. */
-#myArea,
-.opponent {
-    position: relative;
-}
 #myArea.your-turn {
     border-color: var(--gold);
     box-shadow:
@@ -2575,7 +2419,7 @@ button:focus-visible,
     background: #d5f5ff;
 }
 @media (hover: hover) and (pointer: fine) {
-    #myArea .card:not(.tableau-card-enter):hover {
+    #myArea .card:hover {
         transform: translateY(-9px) rotate(-2deg);
         z-index: 3;
     }
@@ -2626,8 +2470,6 @@ button:focus-visible,
 }
 @media (prefers-reduced-motion: reduce) {
     #drawPile,
-    .tableau-card-enter,
-    .busted-flash,
     .straight-card {
         animation: none !important;
     }
@@ -2747,10 +2589,7 @@ button:focus-visible,
         max-height: calc(100dvh - 85px);
         overflow-y: auto;
         overscroll-behavior: contain;
-        border: 1px solid #bda45c;
         border-radius: 22px;
-        background: #103f32;
-        box-shadow: 0 18px 45px #001e18aa;
     }
     .game-menu-heading {
         display: flex;
@@ -2769,10 +2608,6 @@ button:focus-visible,
     }
     .game-menu-heading button {
         min-width: 44px;
-    }
-    .header-actions .theme-button {
-        font-size: 15px;
-        justify-content: center;
     }
     body.room-active #roomBadge {
         max-width: none;
