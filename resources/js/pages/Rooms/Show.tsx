@@ -394,9 +394,8 @@ export default function Show({
                 {snap.phase !== 'LOBBY' && (
                     <>
                         <Controls code={code} game={game} name={name} busy={busy} play={play} visit={visit} />
-                        <button className="round-summary" type="button" onClick={() => setScoreboardOpen(true)}>
-                            Round {snap.roundNumber} · Scores
-                        </button>
+                        {/* Plain text: it takes the action buttons' place, so a tap meant for Hit must not open anything. */}
+                        <p className="round-summary">Round {snap.roundNumber} · Scores</p>
                     </>
                 )}
                 {snap.players.some((player) => player.id === you) && (
