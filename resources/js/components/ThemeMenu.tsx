@@ -23,6 +23,13 @@ export function savedTheme(): string {
     }
 }
 
+/** The header's top edge as it renders: its #061c1c at 84% opacity over the felt. */
+function headerColor(felt: string): string {
+    const value = Number.parseInt(felt.slice(1), 16);
+    const channel = (shift: number, header: number) => Math.round(header * 0.84 + ((value >> shift) & 255) * 0.16);
+    return `#${[channel(16, 0x06), channel(8, 0x1c), channel(0, 0x1c)].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** Paints the felt in the chosen color. */
 export function applyTheme(color: string, persist = true): string {
     const valid = /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : DEFAULT_COLOR;
@@ -30,7 +37,8 @@ export function applyTheme(color: string, persist = true): string {
     root.setProperty('--felt-a', valid);
     root.setProperty('--felt-b', shade(valid, -30));
     root.setProperty('--felt-edge', shade(valid, -58));
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shade(valid, -30));
+    // Android paints its status bar in theme-color, so it matches the header below it.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', headerColor(shade(valid, -30)));
     if (persist) {
         try {
             localStorage.setItem(STORAGE_KEY, valid);
