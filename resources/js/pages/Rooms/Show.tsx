@@ -183,6 +183,7 @@ export default function Show({
     }, [game.version, game.events, snap, name, showBanner, pop]);
 
     const myDecision = snap.phase === 'WAITING_FOR_DECISION' && game.legalMoves.canHit;
+    const canStartNextRound = snap.phase === 'ROUND_SCORING' && !snap.pendingInteraction && game.role === 'player';
     useEffect(() => {
         if (myDecision && !wasMyDecision.current) playYourTurn();
         wasMyDecision.current = myDecision;
@@ -213,10 +214,11 @@ export default function Show({
             if (event.target instanceof Element && event.target.closest('input, textarea, select')) return;
             if (myDecision && event.key === 'ArrowLeft') play({ kind: 'hit' });
             if (myDecision && event.key === 'ArrowRight' && game.legalMoves.canStay) play({ kind: 'stay' });
+            if (canStartNextRound && event.key === 'ArrowLeft') visit('put', `/rooms/${code}/game`);
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [busy, myDecision, game.legalMoves.canStay, play]);
+    }, [busy, myDecision, canStartNextRound, game.legalMoves.canStay, play, visit, code]);
 
     const awaiting = awaitingPlayer(snap);
     const pickingPlayer =
@@ -736,6 +738,9 @@ function Controls({ code, game, name, busy, play, visit }: ControlsProps) {
                     disabled={busy}
                     onClick={() => visit('put', `/rooms/${code}/game`)}
                 >
+                    <kbd className="keyboard-hint" aria-hidden="true">
+                        ←
+                    </kbd>
                     Start next round
                 </button>
             </div>
@@ -1037,6 +1042,7 @@ function ReactionPicker({
     setOpen: (open: boolean) => void;
 }) {
     const bucket = useRef({ tokens: REACTION_BURST, at: 0 });
+    const toggle = useRef<HTMLButtonElement>(null);
     const [cooldown, setCooldown] = useState<{ until: number; ms: number } | null>(null);
 
     useEffect(() => {
@@ -1058,6 +1064,7 @@ function ReactionPicker({
         if (state.tokens < 1) coolDown((1 - state.tokens) * REACTION_REFILL_MS);
 
         setOpen(false);
+        toggle.current?.focus({ preventScroll: true });
         const response = await onReact(emote).catch(() => null);
         if (response?.status === 429) {
             const seconds = Number(response.headers.get('Retry-After')) || REACTION_REFILL_MS / 1000;
@@ -1094,6 +1101,7 @@ function ReactionPicker({
                 </div>
             )}
             <button
+                ref={toggle}
                 className="reaction-toggle"
                 type="button"
                 aria-expanded={open}
