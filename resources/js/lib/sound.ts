@@ -111,7 +111,19 @@ export function playEventSound(event: GameEvent) {
         case 'NUMBER_ADDED':
             tone(360 + Number(event.value) * 28, 0.06, 0.18, 0.018, 'triangle');
             return;
+        case 'PLAYER_FROZEN':
+            noiseBurst(0, 0.28, 0.026, 5200);
+            [1568, 2093, 2637].forEach((hz, i) => tone(hz, i * 0.055, 0.4, 0.012));
+            return;
+        case 'CARD_TRANSFERRED':
+        case 'CARD_SWAPPED':
+            noiseBurst(0, 0.17, 0.025, 1100);
+            tone(392, 0, 0.13, 0.022, 'triangle');
+            tone(784, 0.1, 0.2, 0.016, 'triangle');
+            return;
         case 'PLAYER_STAYED':
+            [784, 988, 1568].forEach((hz, i) => tone(hz, i * 0.065, 0.26, 0.018));
+            return;
         case 'ROUND_SCORE_APPLIED':
             [523, 784].forEach((frequency, i) => tone(frequency, i * 0.09, 0.22, 0.018));
             return;
@@ -123,8 +135,10 @@ export function playEventSound(event: GameEvent) {
             [523, 659, 784, 1047].forEach((frequency, i) => tone(frequency, i * 0.075, 0.34, 0.035, 'triangle'));
             return;
         case 'PLAYER_BUSTED':
-            tone(180, 0, 0.2, 0.035, 'sawtooth');
-            tone(120, 0.13, 0.28, 0.028, 'sawtooth');
+            noiseBurst(0, 0.07, 0.022, 750);
+            tone(220, 0, 0.15, 0.035, 'triangle');
+            tone(147, 0.08, 0.19, 0.032, 'triangle');
+            tone(82, 0.16, 0.32, 0.04, 'triangle');
             return;
         case 'SECOND_CHANCE_USED':
             noiseBurst(0, 0.18, 0.018, 900);

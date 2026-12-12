@@ -180,10 +180,6 @@ body:has(#controls:not(:empty)) .reaction-picker {
         right: 8px;
         bottom: calc(8px + env(safe-area-inset-bottom));
     }
-    /* Out of the action bar's tap zone for the whole game, so a turn change can't put Stay under a finger. */
-    body:has(#gameView) .reaction-picker {
-        bottom: calc(80px + env(safe-area-inset-bottom));
-    }
     /* Opponent tiles clip their card fans here, so the reaction pops up over the cards instead of above the tile. */
     .opponent .tile-reaction {
         top: 50%;
@@ -235,13 +231,9 @@ header h1 a {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     flex-wrap: wrap;
     margin: 14px 0 18px;
-    padding: 14px 16px;
     border: 1px solid rgba(242, 179, 61, 0.45);
-    border-radius: 12px;
-    background: rgba(242, 179, 61, 0.08);
 }
 .quick-match p {
     margin: 2px 0 0;
@@ -418,8 +410,6 @@ button.danger {
         min-width: 0;
     }
     .modes .mode span {
-        display: block;
-        text-align: center;
         padding-inline: 8px;
     }
 }
@@ -444,9 +434,6 @@ a {
 .header-actions .scoreboard-button {
     color: #ffe08a;
     background: #205945;
-}
-.leave-game {
-    margin-top: 12px;
 }
 .lobby-grid {
     grid-template-columns: minmax(360px, 0.9fr) 1.1fr;
@@ -578,11 +565,7 @@ a {
     display: none;
 }
 @media (max-width: 700px) {
-    #controls.target-picker {
-        display: none;
-    }
     .pick-hint {
-        display: block;
         flex-basis: 100%;
         color: var(--gold);
         font-weight: 700;
@@ -666,52 +649,6 @@ a {
 }
 .legal-links a {
     color: var(--muted);
-}
-
-/* Landscape phones are too short for a bar along the bottom, which would sit over the last row of players.
-   The controls stand in a column on the right instead, and the table makes room for them. */
-@media (orientation: landscape) and (max-height: 500px) {
-    body:has(#controls:not(:empty)) main {
-        padding-right: calc(170px + env(safe-area-inset-right));
-    }
-    #controls,
-    #controls.target-picker {
-        top: 50%;
-        right: max(10px, env(safe-area-inset-right));
-        bottom: auto;
-        left: auto;
-        width: 150px;
-        max-width: none;
-        flex-direction: column;
-        flex-wrap: nowrap;
-        gap: 10px;
-        padding: 10px;
-        border-radius: 18px;
-        transform: translateY(-50%);
-    }
-    #controls button.big,
-    #controls:has(> button.big:nth-child(2):last-child) > button.big {
-        flex: none;
-        width: 100%;
-        padding: 12px 8px;
-        font-size: 16px;
-    }
-    #controls.target-picker {
-        display: flex;
-    }
-    #controls.target-picker .pick-note {
-        flex: none;
-        font-size: 14px;
-        line-height: 1.35;
-    }
-    .pick-hint {
-        display: none;
-    }
-    body:has(#gameView) .reaction-picker,
-    body:has(#controls:not(:empty)) .reaction-picker {
-        right: max(10px, env(safe-area-inset-right));
-        bottom: calc(10px + env(safe-area-inset-bottom));
-    }
 }
 
 /* Voice: a round mic button opposite the reactions, opening a small panel of who's talking. */
@@ -854,10 +791,859 @@ body:has(#controls:not(:empty)) .voice-dock {
         left: 8px;
         bottom: calc(8px + env(safe-area-inset-bottom));
     }
-    body:has(#gameView) .voice-dock {
-        bottom: calc(80px + env(safe-area-inset-bottom));
-    }
     .voice-panel {
         width: min(300px, calc(100vw - 16px));
+    }
+}
+
+/* Table lighting and printed card stock */
+.welcome {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    gap: clamp(20px, 5vw, 76px);
+    max-width: 1080px;
+    margin: 4vh auto;
+}
+.welcome .auth-panel {
+    margin: 0 auto;
+}
+.practice {
+    text-align: center;
+    position: relative;
+    isolation: isolate;
+    padding: 32px 12px;
+    border-radius: 32px;
+    background: radial-gradient(ellipse at 50% 45%, #ffffff19, transparent 65%), linear-gradient(145deg, #0002, #0005);
+    border: 1px solid #ffdc894d;
+    box-shadow:
+        inset 0 0 42px #0003,
+        0 24px 42px #00151038;
+}
+.practice:before,
+#centerRow:before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px dashed #ffdf973d;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.practice strong,
+.warmup summary {
+    color: var(--gold);
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    font-size: 13px;
+}
+.warmup summary {
+    cursor: pointer;
+    padding: 6px 0 14px;
+}
+.practice h2 {
+    margin: 8px 0 0;
+    font-size: clamp(30px, 4vw, 54px);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-shadow: 0 4px #0003;
+}
+.practice-fan {
+    height: clamp(206px, 24vw, 260px);
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+}
+.practice-fan > div {
+    grid-area: 1/1;
+    width: min(26%, 136px);
+    transform-origin: 50% 85%;
+    transition: transform 0.36s;
+}
+.practice-fan img {
+    width: 100%;
+    display: block;
+    border-radius: 9%;
+    box-shadow:
+        0 2px #c5af81,
+        0 4px #776549,
+        0 15px 22px #0006;
+    pointer-events: none;
+    transition: transform 0.2s;
+    animation: practice-flip 0.46s ease-out backwards;
+}
+.practice-fan img.duplicate {
+    outline: 4px solid #ff7359;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .practice-fan > div:hover img {
+        transform: perspective(700px) translateY(-13px) rotateX(6deg);
+    }
+}
+@keyframes practice-flip {
+    from {
+        transform: perspective(600px) translateY(-26px) rotateY(90deg);
+    }
+}
+.practice b {
+    font-size: 22px;
+    color: #ffe4a0;
+}
+.practice p {
+    margin: 5px auto 16px;
+}
+.practice-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+.practice-actions button {
+    min-width: 100px;
+    font-size: 18px;
+}
+#centerRow {
+    position: relative;
+    background:
+        radial-gradient(ellipse, #ffffff10, transparent 67%),
+        repeating-linear-gradient(45deg, #00000008 0 1px, transparent 1px 4px), #0001;
+    border-radius: 26px;
+    box-shadow: inset 0 3px 14px #0002;
+    padding-block: 18px;
+}
+#drawPile {
+    filter: drop-shadow(0 2px #eadbb6) drop-shadow(0 2px #766642) drop-shadow(0 2px #eadbb6)
+        drop-shadow(0 9px 5px #0005);
+}
+#drawPile + span {
+    margin-top: 11px;
+}
+#table .card.has-art:not(.straight-card, .selectable) {
+    box-shadow:
+        0 2px #bda678,
+        0 4px #74613f,
+        0 9px 12px #0005;
+}
+#table .card.has-art:after {
+    display: block;
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(120deg, transparent 20%, #fff5 45%, transparent 65%) -150% 0/250% 100% no-repeat;
+    opacity: 0;
+    transition:
+        background-position 0.6s,
+        opacity 0.3s;
+}
+#table .card.has-art:hover:after {
+    background-position: 120% 0;
+    opacity: 1;
+}
+#table .opponent,
+#table #myArea {
+    background-image: linear-gradient(145deg, #ffffff0d, transparent 70%);
+}
+#controls {
+    backdrop-filter: blur(14px);
+}
+#controls .big:enabled:active {
+    translate: 0 3px;
+}
+.table-spark {
+    position: fixed;
+    pointer-events: none;
+    width: 7px;
+    height: 11px;
+    border-radius: 2px;
+    z-index: 100;
+}
+@media (max-width: 780px) {
+    .welcome {
+        grid-template-columns: 1fr;
+        margin: 10px auto;
+        max-width: 500px;
+    }
+    .practice {
+        padding: 20px 10px;
+    }
+    .practice-fan {
+        height: 188px;
+    }
+    .practice-fan > div {
+        width: min(26%, 98px);
+    }
+    #centerRow {
+        padding-block: 12px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .practice-fan,
+    .practice-fan > div,
+    .practice-fan img,
+    #table .card.has-art:after {
+        transition: none;
+        animation: none;
+    }
+}
+#table .card.has-art::before {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: var(--back-opacity, 0);
+    transform: scaleX(-1);
+    background: url('/assets/cards/classic/back.png?v=6') center/cover;
+    pointer-events: none;
+}
+
+/* Navigation and table setup */
+header {
+    background: linear-gradient(180deg, #061c1cd6, #041816a6);
+    border-bottom: 1px solid #fff2;
+    box-shadow: 0 6px 26px #0001;
+    align-items: center;
+}
+header button[aria-pressed]:not(.theme-swatch),
+.header-actions button:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+header svg {
+    color: #bce4d9;
+    flex: none;
+}
+header [aria-pressed='true'] svg {
+    color: #ffd47c;
+}
+header #logoutBtn svg {
+    color: #ffb5a6;
+}
+@media (min-width: 1101px) {
+    .header-actions {
+        gap: 3px;
+    }
+    .header-actions button:not(.room-badge) {
+        background: transparent;
+        border-color: transparent;
+        padding: 9px 10px;
+    }
+    .header-actions button:hover:not(:disabled),
+    .header-actions button[aria-expanded='true'] {
+        background: #ffffff17;
+        border-color: #fff2;
+    }
+    .header-actions .theme-button {
+        margin-right: 12px;
+        position: relative;
+    }
+    .header-actions .theme-button:after {
+        content: '';
+        position: absolute;
+        right: -9px;
+        height: 20px;
+        border-right: 1px solid #fff3;
+    }
+}
+header .theme-menu,
+.game-menu-open .header-actions,
+.scoreboard-panel {
+    border: 1px solid #ffdc904d;
+    background: linear-gradient(140deg, color-mix(in srgb, var(--felt-b) 42%, #0b2120), #071d1c);
+    box-shadow:
+        0 24px 64px #00151280,
+        inset 0 1px #fff1;
+}
+header .theme-menu {
+    position: absolute;
+    max-height: calc(100dvh - 90px - var(--top-inset));
+    overflow-y: auto;
+    top: calc(100% + 6px);
+    border-radius: 22px;
+    padding: 20px;
+}
+.theme-menu-heading strong,
+.scoreboard-heading h2 {
+    color: #ffe2a1;
+}
+.theme-menu .theme-swatch {
+    flex-direction: column;
+    align-items: start;
+    gap: 5px;
+    position: relative;
+    background: radial-gradient(at 20% 0%, var(--swatch), color-mix(in srgb, var(--swatch), #001514 60%));
+    padding: 13px;
+    border-radius: 13px;
+}
+.theme-swatch:before {
+    width: 18px;
+    flex-basis: 18px;
+    background: #0002;
+    border: 1px solid #fffc;
+}
+.theme-swatch.active:after {
+    content: '✓';
+    position: absolute;
+    left: 17px;
+    color: #ffe599;
+}
+.theme-menu .theme-reset {
+    background: transparent;
+    color: #ffe2a1;
+    border: 0;
+}
+@media (max-width: 1100px) {
+    .game-menu-open .header-actions {
+        gap: 7px;
+    }
+    .game-menu-open .header-actions > button:not([hidden]) {
+        justify-content: start;
+        padding-inline: 12px !important;
+        background: #ffffff0b;
+        border-color: #ffffff17;
+    }
+    .game-menu-open .header-actions > button:enabled:hover {
+        background: #ffffff18;
+    }
+    .game-menu-open #logoutBtn {
+        color: #ffbfae;
+    }
+    .game-menu-open .header-actions > .room-badge {
+        grid-column: 1/-1;
+        justify-content: center !important;
+    }
+    .game-menu-open .header-actions {
+        width: min(340px, calc(100% - 24px));
+    }
+    .game-menu-open .header-actions > #logoutBtn {
+        grid-column: 1/-1;
+        justify-content: center;
+    }
+}
+#connectView,
+.auth-panel,
+#lobbyView {
+    border-radius: 24px;
+    background: linear-gradient(135deg, #102926ba, #041a18bf);
+    border: 1px solid #fff2;
+    box-shadow:
+        0 24px 54px #00191552,
+        inset 0 1px #fff1;
+}
+#connectView > h2,
+.auth-panel h2,
+#lobbyView h2 {
+    font-size: clamp(24px, 3vw, 34px);
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+}
+#connectView .quick-match {
+    padding: 20px 24px;
+    border-radius: 19px;
+    background:
+        radial-gradient(circle at 8% 30%, #ffdc842b, transparent 30%), linear-gradient(110deg, #ffffff12, #f8c9630f);
+    gap: 22px;
+}
+.quick-match strong {
+    font-size: 24px;
+    color: #ffe4a8;
+}
+.quick-match > div:nth-child(2) {
+    flex: 1;
+    min-width: 160px;
+}
+.quick-match p {
+    max-width: 48ch;
+    color: #e0eae5;
+}
+.quick-match .primary {
+    font-size: 18px;
+    padding: 13px 28px;
+}
+.match-art {
+    position: relative;
+    width: 124px;
+    height: 92px;
+    flex: none;
+}
+.match-art img {
+    position: absolute;
+    width: 62px;
+    left: 31px;
+    top: 2px;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px #0005;
+}
+.match-art img:first-child {
+    transform: translate(-25px, 6px) rotate(-17deg);
+}
+.match-art img:last-child {
+    transform: translate(25px, 6px) rotate(17deg);
+}
+.match-art img:nth-child(2) {
+    z-index: 1;
+}
+.join-code label {
+    color: #c8ddd6;
+}
+#connectView .social-card {
+    border-radius: 17px;
+    background: #03171355;
+    padding: 19px;
+}
+#connectView .social-card h3 {
+    font-size: 21px;
+    margin-bottom: 16px;
+}
+#connectView .lobby-grid {
+    align-items: start;
+}
+#connectView .games-card {
+    min-height: 230px;
+}
+#connectView .games-card .account-empty {
+    padding: 40px 12px;
+    line-height: 1.55;
+    border: 1px dashed #ffffff24;
+    border-radius: 14px;
+}
+#connectView .modes,
+#hostControls .modes {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: #0004;
+}
+.mode span {
+    display: block;
+    text-align: center;
+    padding: 10px 3px;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+}
+.mode input:checked + span {
+    background: linear-gradient(#ffdf87, #ffbd46);
+    color: #472b04;
+    box-shadow: 0 2px 6px #0003;
+}
+.mode input:focus-visible + span {
+    outline: 2px solid white;
+}
+.opt input {
+    accent-color: #ffc65b;
+}
+#hostControls > .primary,
+.lobby-grid > .social-card > .primary {
+    width: 100%;
+    margin-bottom: 5px;
+}
+.auth-panel .opt {
+    margin-bottom: 16px;
+}
+@media (max-width: 640px) {
+    #connectView .quick-match {
+        padding: 16px;
+        gap: 12px;
+    }
+    .quick-match .primary {
+        width: 100%;
+    }
+    .match-art {
+        width: 76px;
+        height: 68px;
+    }
+    .match-art img {
+        width: 44px;
+        left: 16px;
+    }
+    .match-art img:first-child {
+        transform: translate(-15px, 5px) rotate(-17deg);
+    }
+    .match-art img:last-child {
+        transform: translate(15px, 5px) rotate(17deg);
+    }
+    #connectView .social-card {
+        padding: 14px;
+    }
+    .mode span {
+        font-size: 13px;
+    }
+    #connectView .join-code {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+    .join-code label {
+        grid-column: 1/-1;
+    }
+    .join-code #roomCode {
+        width: 100%;
+        min-width: 0;
+    }
+    .join-code button {
+        padding-inline: 6px;
+        white-space: nowrap;
+    }
+    .options .opt {
+        display: grid;
+        gap: 4px 8px;
+    }
+    .options .opt small {
+        grid-column: 2;
+    }
+}
+@media (min-width: 1101px) and (max-width: 1180px) {
+    .header-actions button:not(.room-badge) {
+        padding-inline: 6px;
+    }
+}
+
+.round-summary {
+    display: none;
+}
+.header-actions .leave-table {
+    color: #ffbfae;
+}
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+    #app:has(#gameView) {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+    }
+    #app:has(#gameView) > header {
+        flex: none;
+        z-index: 85;
+    }
+    #app:has(#gameView) > main {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1;
+        padding: 0;
+        width: 100%;
+    }
+    #gameView {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 9px 9px 12px;
+    }
+    #gameView #table {
+        gap: 10px;
+        min-height: 100%;
+        justify-content: space-evenly;
+    }
+    #gameView #opponents {
+        min-height: 0;
+        flex-shrink: 0;
+    }
+    #gameView .opponent {
+        min-height: 0;
+        padding: 8px 9px 11px;
+    }
+    /* Leave room for the entire last card. Earlier tracks only overlap when the hand needs it. */
+    #gameView .opponent .cards.fan {
+        --fan-card: clamp(34px, 9.2vw, 38px);
+        display: grid;
+        grid-template-columns: repeat(var(--fan-slots), minmax(0, var(--fan-card))) var(--fan-card);
+        min-height: calc(var(--fan-card) * 1.38);
+        gap: 7px 3px;
+    }
+    #gameView .opponent .cards.fan .card {
+        --w: var(--fan-card);
+        margin: 0;
+    }
+    .table-dock .keyboard-hint {
+        display: none;
+    }
+    #gameView #myArea,
+    #gameView #centerRow {
+        flex-shrink: 0;
+    }
+    #gameView .opponent .who .nm {
+        overflow-wrap: anywhere;
+    }
+    #gameView .opponent .who .sc {
+        flex-shrink: 0;
+    }
+    #gameView .pile span {
+        white-space: nowrap;
+    }
+    #gameView #centerRow {
+        padding: 11px 12px;
+        border-radius: 20px;
+        gap: 8px;
+    }
+    #gameView #centerRow::before {
+        inset: 4px;
+    }
+    #gameView .pile {
+        display: grid;
+        justify-items: center;
+    }
+    #gameView #turnInfo {
+        overflow-wrap: anywhere;
+    }
+    #gameView #myArea .cards {
+        row-gap: 8px;
+    }
+    .table-dock {
+        flex: none;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        align-items: center;
+        gap: 8px;
+        background: linear-gradient(180deg, #0b322d, #061f1d);
+        border-top: 1px solid #fff2;
+        padding: 9px max(9px, env(safe-area-inset-right)) calc(11px + env(safe-area-inset-bottom))
+            max(9px, env(safe-area-inset-left));
+        box-shadow: 0 -4px 16px #001c171f;
+        position: relative;
+        z-index: 65;
+    }
+    .table-dock .voice-dock,
+    .table-dock .reaction-picker {
+        position: static;
+        grid-row: 1;
+        z-index: auto;
+    }
+    .table-dock .voice-dock {
+        grid-column: 1;
+    }
+    .table-dock .reaction-picker {
+        grid-column: 3;
+    }
+    .table-dock .voice-toggle,
+    .table-dock .reaction-toggle {
+        width: 44px;
+        height: 44px;
+        font-size: 21px;
+        background: #ffffff0b;
+        box-shadow: none;
+    }
+    .table-dock .voice-panel,
+    .table-dock .reaction-grid {
+        position: absolute;
+        bottom: calc(100% + 6px);
+        max-height: calc(100dvh - 165px - var(--top-inset));
+        overflow: auto;
+        z-index: 2;
+    }
+    .table-dock .voice-panel {
+        left: 8px;
+    }
+    .table-dock .reaction-grid {
+        right: 8px;
+    }
+    .table-dock #controls,
+    .table-dock .round-summary {
+        grid-column: 2;
+        grid-row: 1;
+        position: static;
+        transform: none;
+        width: 100%;
+        max-width: none;
+        padding: 0;
+        gap: 8px;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        z-index: auto;
+    }
+    .table-dock #controls:empty + .round-summary,
+    .table-dock #controls.target-picker + .round-summary {
+        display: block;
+        min-height: 44px;
+        color: #ffdc91;
+    }
+    .table-dock #controls.target-picker {
+        display: none;
+    }
+    .table-dock #controls button.big,
+    .table-dock #controls:has(> button.big:nth-child(2):last-child) > button.big {
+        min-height: 44px;
+        min-width: 0;
+        flex: 1;
+        padding: 8px 4px;
+        letter-spacing: 0.04em;
+        font-size: clamp(14px, 4vw, 17px);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .table-dock #controls:has(> button:nth-child(3)) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-height: 32dvh;
+        overflow: auto;
+        padding-bottom: 5px;
+    }
+    .table-dock #controls .pick-note {
+        font-size: 14px;
+    }
+    #gameView .pick-hint {
+        display: block;
+    }
+    .header-actions .leave-table {
+        grid-column: 1/-1;
+        justify-content: center !important;
+    }
+}
+@media (max-width: 700px) and (min-height: 665px) {
+    #gameView #myArea .card {
+        --w: clamp(46px, 13vw, 60px);
+    }
+    #gameView #myArea .cards {
+        min-height: calc(clamp(46px, 13vw, 60px)*1.38);
+    }
+    #gameView #myArea .cards:has(> .card:nth-child(7)) .card {
+        --w: clamp(39px, 11vw, 52px);
+    }
+    #gameView #centerRow {
+        min-height: clamp(110px, 17dvh, 148px);
+    }
+}
+@media (max-height: 640px) and (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+    #app:has(#gameView) > header {
+        min-height: 0;
+        padding-block: calc(3px + var(--top-inset)) 3px;
+    }
+    #gameView {
+        padding-block: 6px;
+    }
+    #gameView #table {
+        gap: 7px;
+    }
+    #gameView #opponents {
+        gap: 7px;
+    }
+    #gameView .opponent {
+        padding: 5px 7px 8px;
+        min-width: 0;
+    }
+    #gameView .opponent .who {
+        margin-bottom: 4px;
+        font-size: 12px;
+    }
+    #gameView .opponent .cards.fan {
+        --fan-card: 32px;
+    }
+    #gameView #centerRow {
+        min-height: 0;
+        padding: 8px 10px;
+        gap: 6px;
+    }
+    #gameView #centerRow .card {
+        --w: 36px;
+    }
+    #gameView .pile {
+        font-size: 10px;
+    }
+    #gameView #turnInfo {
+        font-size: 13px;
+    }
+    #gameView #myArea {
+        padding: 7px 10px 9px;
+        min-height: 0;
+    }
+    #gameView #myArea .who {
+        margin-bottom: 5px;
+        font-size: 14px;
+    }
+    #gameView #myArea .card {
+        --w: 40px;
+    }
+    #gameView #myArea .cards {
+        min-height: 56px;
+        column-gap: 5px;
+    }
+    #gameView .flip-progress {
+        font-size: 10px;
+        gap: 5px;
+        margin-top: 8px;
+    }
+    #gameView .progress-pips {
+        gap: 3px;
+    }
+    #gameView .progress-pips i {
+        width: 15px;
+        height: 15px;
+    }
+    .table-dock {
+        padding-block: 6px calc(9px + env(safe-area-inset-bottom));
+    }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+    #gameView #table {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        align-content: center;
+        align-content: safe center;
+    }
+    #gameView #opponents {
+        grid-column: 1;
+        grid-row: 1/3;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: center;
+    }
+    #gameView #opponents .opponent {
+        overflow: hidden;
+    }
+    #gameView #opponents .opponent:last-child:nth-child(odd) {
+        grid-column: 1/-1;
+        justify-self: center;
+        width: calc(50% - 4px);
+    }
+    #gameView #centerRow,
+    #gameView #myArea {
+        grid-column: 2;
+    }
+    #gameView #centerRow {
+        justify-content: space-between;
+    }
+    #gameView #turnInfo {
+        min-width: 0;
+        flex: 1;
+    }
+    #gameView .opponent .who .nm {
+        min-width: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    #gameView .opponent .status-tag {
+        font-size: 9px;
+        padding: 2px 4px;
+    }
+}
+
+@media (max-width: 700px) and (max-height: 780px) {
+    #gameView #opponents:has(> :nth-child(5)) .opponent {
+        padding: clamp(2px, calc(5dvh - 26px), 5px) 7px clamp(5px, calc(5dvh - 23px), 8px);
+    }
+    #gameView #opponents:has(> :nth-child(5)) .who {
+        margin-bottom: 3px;
+    }
+    #gameView #opponents:has(> :nth-child(5)) .cards.fan {
+        --fan-card: clamp(28px, calc(8dvh - 23px), 34px);
+    }
+    #gameView #table:has(#opponents > :nth-child(5)) #centerRow {
+        min-height: 0;
+        padding-block: 8px;
+    }
+    #gameView #table:has(#opponents > :nth-child(5)) #centerRow .card {
+        --w: clamp(32px, calc(10dvh - 25px), 38px);
+    }
+}
+
+@media (max-width: 360px) {
+    #gameView .opponent .nm:has(.status-tag) .bot-tag {
+        display: none;
     }
 }

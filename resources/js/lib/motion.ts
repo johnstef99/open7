@@ -93,6 +93,7 @@ export function playCardMotions(
     name: (id: string) => string,
 ) {
     if (document.hidden) return;
+    revealCards(before);
     for (const motion of planMotions(events, previousPending)) {
         const shot = before.get(motion.cardId);
         if (shot) flyCard(motion, shot, name);
@@ -120,7 +121,7 @@ function flyCard(motion: Motion, { rect, clone, label }: CardShot, name: (id: st
     clone.removeAttribute('data-card-id');
     clone.removeAttribute('tabindex');
     clone.setAttribute('aria-hidden', 'true');
-    clone.classList.remove('selectable', 'tableau-card-enter', 'straight-card');
+    clone.classList.remove('selectable', 'straight-card');
     Object.assign(clone.style, {
         width: '100%',
         height: '100%',
@@ -237,7 +238,7 @@ export function throwActionCard(playerId: string) {
     const start = source.getBoundingClientRect();
     const end = target.getBoundingClientRect();
     const flying = source.cloneNode(true) as HTMLElement;
-    flying.classList.remove('tableau-card-enter', 'pending-card-preview');
+    flying.classList.remove('pending-card-preview');
     flying.classList.add('action-card-flight');
     Object.assign(flying.style, {
         left: `${start.left}px`,
@@ -267,4 +268,83 @@ export function throwActionCard(playerId: string) {
         landed?.classList.add('action-card-landed');
         setTimeout(() => landed?.classList.remove('action-card-landed'), 650);
     };
+}
+
+export function playOutcome(target: HTMLElement | null, type: string) {
+    if (!target || document.hidden || reducedMotion()) return;
+    if (type === 'PLAYER_BUSTED') {
+        target.animate(
+            [
+                { translate: '0px' },
+                { translate: '-5px', offset: 0.16 },
+                { translate: '4px', offset: 0.36 },
+                { translate: '-2px', offset: 0.58 },
+                { translate: '1px', offset: 0.78 },
+                { translate: '0px' },
+            ],
+            { duration: 310, easing: 'ease-out' },
+        );
+        target.animate([{ backgroundColor: 'rgba(202, 39, 50, 0.6)' }, {}], { duration: 460, easing: 'ease-out' });
+        return;
+    }
+    if (type !== 'OPEN_7_ACHIEVED' && type !== 'GAME_ENDED') return;
+    const rect = target.getBoundingClientRect();
+    const colors = ['#fff2af', '#ffc455', '#55efba'];
+    const count = 48;
+    for (let i = 0; i < count; i++) {
+        const chip = document.createElement('i');
+        const angle = (i * 2 * Math.PI) / count;
+        const radius = 230 * (0.55 + Math.random() * 0.65);
+        chip.className = 'table-spark';
+        chip.style.left = rect.left + rect.width / 2 + 'px';
+        chip.style.top = rect.top + rect.height / 2 + 'px';
+        chip.style.background = colors[i % colors.length];
+        document.body.append(chip);
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius - 55;
+        const flight = chip.animate(
+            [
+                { transform: 'scale(0)' },
+                { transform: `translate(${x * 0.8}px,${y}px) rotate(140deg)`, opacity: 1, offset: 0.46 },
+                { transform: `translate(${x}px,${y + 115}px) rotateX(280deg) rotate(330deg)`, opacity: 0 },
+            ],
+            { duration: 1050 + Math.random() * 240, easing: 'ease-out' },
+        );
+        flight.onfinish = () => chip.remove();
+    }
+}
+
+function revealCards(before: Map<number, CardShot>) {
+    if (reducedMotion()) return;
+    const fresh = tableCards().filter((card) => !before.has(Number(card.dataset.cardId)));
+    if (!fresh.length) return;
+
+    document.getElementById('drawPile')?.animate(
+        [
+            { rotate: '0deg', scale: 1 },
+            { rotate: '-5deg', scale: 0.94, offset: 0.38 },
+            { rotate: '2deg', scale: 1.025, offset: 0.76 },
+            { rotate: '0deg', scale: 1 },
+        ],
+        { duration: 245, easing: 'ease-out' },
+    );
+
+    // Keep the reveal inside the hand, even in a clipped opponent tile.
+    fresh.forEach((card, index) => {
+        const pose = (angle: number, scale: number, roll: number, back: number) => ({
+            transform: `perspective(460px) rotateZ(${roll}deg) rotateY(${angle}deg) scale(${scale})`,
+            '--back-opacity': String(back),
+        });
+        card.animate(
+            [
+                { ...pose(180, 0.76, -5, 1), opacity: 0, easing: 'ease-out' },
+                { ...pose(158, 0.96, -3, 1), opacity: 1, offset: 0.21, easing: 'ease-in' },
+                { ...pose(90, 1.04, -1, 1), offset: 0.45 },
+                { ...pose(90, 1.04, -1, 0), offset: 0.45, easing: 'ease-out' },
+                { ...pose(-7, 1.045, 1, 0), offset: 0.78, easing: 'ease-in-out' },
+                pose(0, 1, 0, 0),
+            ],
+            { duration: 360, delay: 35 + index * 42, fill: 'backwards' },
+        );
+    });
 }
