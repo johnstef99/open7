@@ -221,6 +221,19 @@ export function InstallButton() {
                     setOpen(true);
                 }}
             >
+                <svg
+                    aria-hidden="true"
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.85"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+                </svg>
                 Install app
             </button>
             <InstallGuide open={open} onClose={() => setOpen(false)} />

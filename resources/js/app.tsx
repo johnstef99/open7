@@ -5,11 +5,17 @@ import { echo as inertiaEcho } from '@inertiajs/react/echo';
 import { configureEcho, echo } from '@laravel/echo-react';
 
 import { applyTheme, savedTheme } from './components/ThemeMenu';
+import { xsrfToken } from './lib/http';
 import './lib/install';
 
 configureEcho({
     broadcaster: 'reverb',
     namespace: false,
+    channelAuthorization: {
+        endpoint: '/broadcasting/auth',
+        transport: 'ajax',
+        headersProvider: () => ({ 'X-XSRF-TOKEN': xsrfToken() }),
+    },
 });
 
 socketId.resolveUsing(() => echo().socketId());

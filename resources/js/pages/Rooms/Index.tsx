@@ -1,3 +1,4 @@
+import PracticeHand from '../../components/PracticeHand';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -5,7 +6,7 @@ import { InstallCard } from '../../components/InstallApp';
 import Layout from '../../components/Layout';
 import ModeOptions, { DEFAULT_OPTIONS, type RoomOptions } from '../../components/ModeOptions';
 import Notifications from '../../components/Notifications';
-import { formatMode } from '../../lib/cards';
+import { CARD_ART, formatMode } from '../../lib/cards';
 import type { Mode, Phase, SharedProps } from '../../types';
 
 interface RoomListing {
@@ -51,6 +52,10 @@ export default function Index({ rooms, yourRooms }: { rooms: RoomListing[]; your
         <Layout title="Lobby">
             <section className="panel" id="connectView">
                 <h2>Join a game, {auth.user?.name}</h2>
+                <details className="warmup">
+                    <summary>Try a practice hand</summary>
+                    <PracticeHand />
+                </details>
                 {yourRooms.length > 0 && (
                     <section className="social-card your-games">
                         <h3>Your games</h3>
@@ -75,6 +80,11 @@ export default function Index({ rooms, yourRooms }: { rooms: RoomListing[]; your
                     </section>
                 )}
                 <div className="quick-match">
+                    <div className="match-art" aria-hidden="true">
+                        {['CLASSIC_FREEZE', 'CLASSIC_7', 'CLASSIC_SECOND_CHANCE'].map((rule) => (
+                            <img key={rule} src={CARD_ART[rule]} alt="" />
+                        ))}
+                    </div>
                     <div>
                         <strong>Quick match</strong>
                         <p>Join a public game that’s about to start. Bots fill the empty seats after 30 seconds.</p>
@@ -83,7 +93,8 @@ export default function Index({ rooms, yourRooms }: { rooms: RoomListing[]; your
                         {matching ? 'Finding a table…' : 'Play now'}
                     </button>
                 </div>
-                <div className="row">
+                <div className="row join-code">
+                    <label htmlFor="roomCode">Have a room code?</label>
                     <input
                         id="roomCode"
                         maxLength={6}

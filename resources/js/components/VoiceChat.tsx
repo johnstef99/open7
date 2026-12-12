@@ -82,15 +82,20 @@ export function useVoice(code: string, you: string, friends: Friend[], initially
     };
 }
 
-export function VoiceDock({ voice, friends }: { voice: Voice; friends: Friend[] }) {
+export function VoiceDock({
+    voice,
+    friends,
+    open,
+    setOpen,
+}: {
+    voice: Voice;
+    friends: Friend[];
+    open: boolean;
+    setOpen: (open: boolean) => void;
+}) {
     const { state, friendsInVoice } = voice;
-    const [open, setOpen] = useState(false);
     const name = (id: string) => friends.find((friend) => friend.id === id)?.name ?? 'Friend';
     const on = state.status === 'on';
-
-    useEffect(() => {
-        if (state.message || state.audioBlocked) setOpen(true);
-    }, [state.message, state.audioBlocked]);
 
     const waiting = [...friendsInVoice].filter((id) => !state.peers[id]);
     const label = on ? (state.muted ? 'Voice chat, muted' : 'Voice chat, on') : 'Voice chat';
