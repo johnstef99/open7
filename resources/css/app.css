@@ -918,8 +918,7 @@ body:has(#controls:not(:empty)) .voice-dock {
 }
 #table .card.has-art:not(.straight-card, .selectable) {
     box-shadow:
-        0 2px #bda678,
-        0 4px #74613f,
+        0 2px 4px #0003,
         0 9px 12px #0005;
 }
 #table .card.has-art:after {
