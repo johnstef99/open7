@@ -1,4 +1,4 @@
-const CACHE_NAME = 'open7-static-v32';
+const CACHE_NAME = 'open7-static-v33';
 const OFFLINE_PAGE = '/offline.html';
 // Matches ART_VERSION in resources/js/lib/cards.ts. Card art is versioned by query string, so a cached copy never goes stale.
 const CARD_ART_VERSION = 6;
