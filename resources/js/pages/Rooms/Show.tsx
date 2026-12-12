@@ -395,7 +395,7 @@ export default function Show({
                     <>
                         <Controls code={code} game={game} name={name} busy={busy} play={play} visit={visit} />
                         {/* Plain text: it takes the action buttons' place, so a tap meant for Hit must not open anything. */}
-                        <p className="round-summary">Round {snap.roundNumber} · Scores</p>
+                        <p className="round-summary">Round {snap.roundNumber}</p>
                     </>
                 )}
                 {snap.players.some((player) => player.id === you) && (
