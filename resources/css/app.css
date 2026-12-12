@@ -1457,8 +1457,11 @@ header .theme-menu {
     }
     .table-dock #controls:empty + .round-summary,
     .table-dock #controls.target-picker + .round-summary {
-        display: block;
+        display: grid;
+        place-items: center;
         min-height: 44px;
+        margin: 0;
+        font-size: 15px;
         color: #ffdc91;
     }
     .table-dock #controls.target-picker {
