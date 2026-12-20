@@ -9,6 +9,9 @@
 /public/build
 /public/hot
 
+# The rules engine compiled to WebAssembly by vite.config.ts
+/resources/js/lib/engine.wasm
+
 # Vite SSR bundle
 /bootstrap/ssr
 

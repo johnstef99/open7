@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    account, blocks, cards, friends, guest_session, how_to_play, passwords, players, privacy, push_subscription,
+    account, blocks, cards, friends, guest_session, how_to_play, passwords, play, players, privacy, push_subscription,
     quick_match, rankings, registration, robots, rooms, session, sitemap, terms, verification,
 };
 
@@ -103,6 +103,12 @@ pub fn routes(route: &mut Router) {
         .with_head(public().title("How to play").description(
             "The rules of Open7: hit to draw a card, stay to bank your points, and bust if you draw a number twice. \
              Covers scoring, action cards, and the Classic, Vengeance, and Mixed decks.",
+        ));
+    // The service worker keeps a copy of this page, so it has to work signed out and without a connection.
+    resource!(play::{show})
+        .single()
+        .with_head(public().title("Play offline").description(
+            "Play Open7 against bots or pass one device around the table. Works without an internet connection.",
         ));
     resource!(privacy::{show})
         .single()

@@ -1,5 +1,8 @@
-const CACHE_NAME = 'open7-static-v33';
+const CACHE_NAME = 'open7-static-v34';
 const OFFLINE_PAGE = '/offline.html';
+// Games against bots and pass-and-play run in the browser, so this page and its scripts are kept for offline use.
+const PLAY_PAGE = '/play';
+const PLAY_ENTRIES = ['resources/js/app.tsx', 'resources/js/pages/Play.tsx'];
 // Matches ART_VERSION in resources/js/lib/cards.ts. Card art is versioned by query string, so a cached copy never goes stale.
 const CARD_ART_VERSION = 6;
 const CARDS = [
@@ -56,9 +59,46 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
+    event.waitUntil(
+        caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.addAll(STATIC_ASSETS))
+            .then(() => cacheOfflinePlay().catch(() => undefined)),
+    );
     self.skipWaiting();
 });
+
+// Open pages ask for this on load, so the offline copy follows each deploy.
+self.addEventListener('message', (event) => {
+    if (event.data?.type === 'cache-offline-play') event.waitUntil(cacheOfflinePlay().catch(() => undefined));
+});
+
+/** Saves the offline play page with the built scripts, styles, and game engine it loads. */
+async function cacheOfflinePlay() {
+    const page = await fetch(PLAY_PAGE, { credentials: 'same-origin' });
+    if (!page.ok || page.redirected) return;
+
+    // The Vite dev server has no manifest, so only built assets are kept offline.
+    const response = await fetch('/build/manifest.json', { cache: 'no-cache' });
+    const manifest = response.ok ? await response.json() : {};
+    const files = new Set();
+    const collect = (key) => {
+        const chunk = manifest[key];
+        if (!chunk || files.has(chunk.file)) return;
+        files.add(chunk.file);
+        for (const file of [...(chunk.css ?? []), ...(chunk.assets ?? [])]) files.add(file);
+        for (const imported of chunk.imports ?? []) collect(imported);
+    };
+    PLAY_ENTRIES.forEach(collect);
+
+    const cache = await caches.open(CACHE_NAME);
+    // Built file names change with their contents, so one already cached never needs fetching again.
+    for (const file of files) {
+        const url = `/build/${file}`;
+        if (!(await cache.match(url))) await cache.add(url);
+    }
+    await cache.put(PLAY_PAGE, page);
+}
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
@@ -73,9 +113,40 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    // Pages always come from the server, which holds the game; offline, a page explains why it can't load.
+    if (request.mode === 'navigate' && url.pathname === PLAY_PAGE) {
+        event.respondWith(
+            fetch(request)
+                .then((response) => {
+                    if (response.ok && !response.redirected) {
+                        const copy = response.clone();
+                        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(PLAY_PAGE, copy)));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match(PLAY_PAGE).then((cached) => cached ?? caches.match(OFFLINE_PAGE))),
+        );
+        return;
+    }
+
+    // Other pages always come from the server, which holds online games; offline, a page explains why it can't load.
     if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_PAGE)));
+        return;
+    }
+
+    // Fonts never change at a given URL, so the copy kept for offline play is always good to use.
+    if (request.method === 'GET' && url.origin === 'https://fonts.bunny.net') {
+        event.respondWith(
+            caches.match(request).then(
+                (cached) =>
+                    cached ??
+                    fetch(request).then((response) => {
+                        const copy = response.clone();
+                        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
+                        return response;
+                    }),
+            ),
+        );
         return;
     }
 

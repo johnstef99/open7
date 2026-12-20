@@ -5,6 +5,7 @@ pub mod friends;
 pub mod guest_session;
 pub mod how_to_play;
 pub mod passwords;
+pub mod play;
 pub mod players;
 pub mod privacy;
 pub mod push_subscription;

@@ -50,16 +50,29 @@ jobs:
                   cache-on-failure: true
 
             - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
+              run: cargo clippy --workspace --all-targets -- -D warnings
 
             - name: Test
-              run: cargo test
+              run: cargo test --workspace
 
     frontend:
         name: Frontend
         runs-on: ubuntu-latest
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
         steps:
             - uses: actions/checkout@v7
+
+            # Vite compiles the rules engine to WebAssembly for offline play.
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: wasm32-unknown-unknown
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  key: wasm
 
             - uses: actions/setup-node@v7
               with:

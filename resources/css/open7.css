@@ -2932,3 +2932,46 @@ body:has(.install-dialog[open]) {
         padding: 26px 24px max(24px, env(safe-area-inset-bottom));
     }
 }
+
+/* ---- Offline play ---- */
+.local-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.local-header-actions button {
+    white-space: nowrap;
+}
+.offline-play {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: 14px;
+}
+.local-players {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 4px;
+    display: grid;
+    gap: 8px;
+}
+.local-players li {
+    display: flex;
+    align-items: center;
+}
+.local-players input {
+    flex: 1;
+    min-width: 0;
+}
+#localSetup h3 {
+    margin: 18px 0 8px;
+}
+.handoff .scoreboard-panel {
+    width: min(420px, 100%);
+    align-items: center;
+    text-align: center;
+}
+.handoff h2 {
+    margin: 4px 0 20px;
+    font-size: 34px;
+}

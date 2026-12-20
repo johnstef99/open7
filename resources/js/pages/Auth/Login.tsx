@@ -42,6 +42,10 @@ export default function Login() {
                     <Link href="/guest" as="button" className="guest-button">
                         Play as guest
                     </Link>
+                    <p className="muted">
+                        No connection? <Link href="/play">Play offline</Link> against bots or with friends on one
+                        device.
+                    </p>
                     <InstallCard />
                     <LegalLinks />
                 </section>

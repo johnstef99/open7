@@ -1,10 +1,23 @@
 # syntax=docker/dockerfile:1
 
+# The rules engine compiled to WebAssembly, for games played in the browser.
+FROM rust:1.100-bookworm AS engine
+WORKDIR /app
+RUN rustup target add wasm32-unknown-unknown
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=engine-build,target=/usr/local/cargo/build \
+    --mount=type=cache,id=engine-target,target=/app/target \
+    cargo build --locked --package=open7-wasm --target=wasm32-unknown-unknown --profile=wasm \
+    && cp target/wasm32-unknown-unknown/wasm/open7_wasm.wasm /engine.wasm
+
 FROM node:24-bookworm-slim AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# This stage has no Rust, so Vite uses the engine built above.
+COPY --from=engine /engine.wasm resources/js/lib/engine.wasm
 # Vite bakes these into the bundle, so the browser knows where Reverb is.
 ARG VITE_REVERB_APP_KEY
 ARG VITE_REVERB_HOST
