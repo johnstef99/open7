@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Layout from '../components/Layout';
 import ModeOptions, { DEFAULT_OPTIONS, type RoomOptions } from '../components/ModeOptions';
 import { Controls, GameTable, type Move, Scoreboard, useTableEffects, useTableKeys } from '../components/Table';
+import { celebrate } from '../lib/motion';
 import { type Change, type Command, type Engine, type GameState, loadEngine } from '../lib/engine';
 import type { GameEvent, TableGame } from '../types';
 
@@ -11,6 +12,8 @@ const SETUP_KEY = 'open7.local-setup';
 const MAX_PLAYERS = 6;
 /** Matches the server's default pause, so people can follow what each bot does. */
 const BOT_THINKING_MS = 900;
+const MIN_TARGET = 50;
+const MAX_TARGET = 1000;
 
 interface Seat {
     id: string;
@@ -32,8 +35,6 @@ interface LocalGame {
     version: number;
     /** The person holding the device: the human the game waits on, or the last one it did. */
     you: string;
-    /** Whether the device still has to be handed to `you`. */
-    handoff: boolean;
 }
 
 function read<T>(key: string): T | null {
@@ -135,7 +136,7 @@ function newGame(engine: Engine, setup: Setup): LocalGame {
     const seats = seatsFor(setup);
     const { state, events } = engine.newGame(setup.options, seats);
 
-    return holder(engine, { seats, state, events, version: 1, you: seats[0].id, handoff: false });
+    return holder(engine, { seats, state, events, version: 1, you: seats[0].id });
 }
 
 /** Hands the device to whichever human the game now waits on. */
@@ -143,8 +144,7 @@ function holder(engine: Engine, game: LocalGame): LocalGame {
     const awaiting = engine.view(game.state, game.you).awaiting;
     if (!awaiting || awaiting.isBot || awaiting.playerId === game.you) return game;
 
-    const humans = game.seats.filter((seat) => !seat.isBot).length;
-    return { ...game, you: awaiting.playerId, handoff: humans > 1 };
+    return { ...game, you: awaiting.playerId };
 }
 
 function toCommand(move: Move): Command {
@@ -215,8 +215,8 @@ function LocalTable({
         () => apply(() => engine.play(game.state, game.you, { type: 'START_NEXT_ROUND' })),
         [apply, engine, game.state, game.you],
     );
-    const busy = game.handoff;
-    useTableKeys(table, { busy, seated: true, play, onNextRound: nextRound });
+    useTableKeys(table, { busy: scoreboardOpen, seated: true, play, onNextRound: nextRound });
+    useHandoffBanner(solo ? null : (game.seats.find((seat) => seat.id === game.you)?.name ?? null), effects);
 
     const botUp = view.awaiting?.isBot === true;
     useEffect(() => {
@@ -229,7 +229,6 @@ function LocalTable({
         if (view.snapshot.phase === 'GAME_OVER' || confirm('End this game? It can’t be picked up again.'))
             setGame(null);
     };
-    const holderName = game.seats.find((seat) => seat.id === game.you)?.name ?? 'the next player';
 
     const badge = (
         <>
@@ -247,7 +246,7 @@ function LocalTable({
     return (
         <Layout title="Play offline" inRoom local actions={badge}>
             <section id="gameView">
-                <GameTable game={table} name={name} busy={busy} play={play} effects={effects} seated />
+                <GameTable game={table} name={name} busy={false} play={play} effects={effects} seated />
             </section>
 
             {error && <div id="statusBar">{error}</div>}
@@ -256,7 +255,7 @@ function LocalTable({
                 <Controls
                     game={table}
                     name={name}
-                    busy={busy}
+                    busy={false}
                     play={play}
                     seated
                     onNextRound={nextRound}
@@ -270,23 +269,6 @@ function LocalTable({
                 <p className="round-summary">Round {view.snapshot.roundNumber}</p>
             </div>
 
-            {game.handoff && (
-                <div
-                    className="scoreboard-overlay handoff"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="handoffTitle"
-                >
-                    <section className="scoreboard-panel">
-                        <p className="muted">Pass the device to</p>
-                        <h2 id="handoffTitle">{holderName}</h2>
-                        <button className="primary" type="button" onClick={() => setGame({ ...game, handoff: false })}>
-                            I’m {holderName}, let’s go
-                        </button>
-                    </section>
-                </div>
-            )}
-
             {scoreboardOpen && (
                 <Scoreboard
                     title="Scoreboard"
@@ -299,8 +281,32 @@ function LocalTable({
     );
 }
 
+/** Announces whose turn it is whenever the device changes hands, once any event banner has cleared. */
+function useHandoffBanner(holder: string | null, effects: ReturnType<typeof useTableEffects>) {
+    const [pending, setPending] = useState<string | null>(null);
+    const announced = useRef<string | null>(null);
+    const { banner, showBanner } = effects;
+
+    useEffect(() => {
+        if (holder !== announced.current) setPending(holder);
+        announced.current = holder;
+    }, [holder]);
+
+    useEffect(() => {
+        if (!pending || banner) return;
+        // Waits a beat, so an event banner set by this same move (like BUSTED) shows first.
+        const timer = setTimeout(() => {
+            showBanner(`${pending}’s turn`, 'good');
+            celebrate(document.getElementById('myArea'));
+            setPending(null);
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [pending, banner, showBanner]);
+}
+
 function SetupForm({ onStart }: { onStart: (setup: Setup) => void }) {
     const [setup, setSetup] = useState<Setup>({ options: DEFAULT_OPTIONS, players: [''], bots: 2 });
+    const [errors, setErrors] = useState<Record<string, string>>({});
     useEffect(() => {
         const saved = read<Setup>(SETUP_KEY);
         if (saved) setSetup(saved);
@@ -308,13 +314,25 @@ function SetupForm({ onStart }: { onStart: (setup: Setup) => void }) {
 
     const { players, bots } = setup;
     const seats = players.length + bots;
-    const update = (next: Partial<Setup>) => setSetup({ ...setup, ...next });
+    const update = (next: Partial<Setup>) => {
+        setSetup({ ...setup, ...next });
+        setErrors({});
+    };
     const rename = (index: number, name: string) =>
         update({ players: players.map((player, i) => (i === index ? name : player)) });
 
     const start = () => {
-        write(SETUP_KEY, setup);
-        onStart(setup);
+        const target = setup.options.target_score;
+        if (!Number.isInteger(target) || target < MIN_TARGET || target > MAX_TARGET) {
+            setErrors({ target_score: `Pick a whole number from ${MIN_TARGET} to ${MAX_TARGET}.` });
+            return;
+        }
+        try {
+            onStart(setup);
+            write(SETUP_KEY, setup);
+        } catch (failure) {
+            setErrors({ start: failure instanceof Error ? failure.message : String(failure) });
+        }
     };
 
     return (
@@ -383,7 +401,13 @@ function SetupForm({ onStart }: { onStart: (setup: Setup) => void }) {
                     <small>Bots usually play safe, with occasional risks. Up to 6 players total.</small>
                 </div>
 
-                <ModeOptions options={setup.options} onChange={(options) => update({ options })} visibility={false} />
+                <ModeOptions
+                    options={setup.options}
+                    onChange={(options) => update({ options })}
+                    errors={errors}
+                    visibility={false}
+                />
+                {errors.start && <p className="error">{errors.start}</p>}
 
                 <button className="primary" type="button" disabled={seats < 2} onClick={start}>
                     Start game

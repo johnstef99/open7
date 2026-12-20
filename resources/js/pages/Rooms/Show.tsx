@@ -140,7 +140,7 @@ export default function Show({
     const play = useCallback((move: Move) => visit('post', `/rooms/${code}/moves`, move), [code, visit]);
     const nextRound = useCallback(() => visit('put', `/rooms/${code}/game`), [code, visit]);
     const seated = game.role === 'player';
-    useTableKeys(game, { busy, seated, play, onNextRound: nextRound });
+    useTableKeys(game, { busy: busy || scoreboardOpen, seated, play, onNextRound: nextRound });
 
     const react = (emote: string) => send(`/rooms/${code}/reactions`, 'POST', { emote });
 

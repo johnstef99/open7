@@ -1,4 +1,4 @@
-const CACHE_NAME = 'open7-static-v34';
+const CACHE_NAME = 'open7-static-v35';
 const OFFLINE_PAGE = '/offline.html';
 // Games against bots and pass-and-play run in the browser, so this page and its scripts are kept for offline use.
 const PLAY_PAGE = '/play';
@@ -75,7 +75,8 @@ self.addEventListener('message', (event) => {
 
 /** Saves the offline play page with the built scripts, styles, and game engine it loads. */
 async function cacheOfflinePlay() {
-    const page = await fetch(PLAY_PAGE, { credentials: 'same-origin' });
+    // Fetched signed out, so no account details are stored for whoever opens the app offline later.
+    const page = await fetch(PLAY_PAGE, { credentials: 'omit' });
     if (!page.ok || page.redirected) return;
 
     // The Vite dev server has no manifest, so only built assets are kept offline.
@@ -115,15 +116,7 @@ self.addEventListener('fetch', (event) => {
 
     if (request.mode === 'navigate' && url.pathname === PLAY_PAGE) {
         event.respondWith(
-            fetch(request)
-                .then((response) => {
-                    if (response.ok && !response.redirected) {
-                        const copy = response.clone();
-                        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(PLAY_PAGE, copy)));
-                    }
-                    return response;
-                })
-                .catch(() => caches.match(PLAY_PAGE).then((cached) => cached ?? caches.match(OFFLINE_PAGE))),
+            fetch(request).catch(() => caches.match(PLAY_PAGE).then((cached) => cached ?? caches.match(OFFLINE_PAGE))),
         );
         return;
     }

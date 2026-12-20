@@ -47,7 +47,13 @@ function engine(): Plugin {
         configureServer(server) {
             server.watcher.add(['src/game', 'wasm/src']);
             server.watcher.on('change', (file) => {
-                if (/[/\\](src[/\\]game|wasm[/\\]src)[/\\].+\.rs$/.test(file)) buildEngine();
+                if (!/[/\\](src[/\\]game|wasm[/\\]src)[/\\].+\.rs$/.test(file)) return;
+                // A compile error mid-edit shouldn't stop the dev server; the next save tries again.
+                try {
+                    buildEngine();
+                } catch (error) {
+                    server.config.logger.error(String(error instanceof Error ? error.message : error));
+                }
             });
         },
     };

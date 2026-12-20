@@ -2966,12 +2966,3 @@ body:has(.install-dialog[open]) {
 #localSetup h3 {
     margin: 18px 0 8px;
 }
-.handoff .scoreboard-panel {
-    width: min(420px, 100%);
-    align-items: center;
-    text-align: center;
-}
-.handoff h2 {
-    margin: 4px 0 20px;
-    font-size: 34px;
-}

@@ -111,9 +111,10 @@ export default function Index({ rooms, yourRooms }: { rooms: RoomListing[]; your
                     <span>
                         <strong>Play offline</strong> against bots, or pass this device around. No connection needed.
                     </span>
-                    <Link as="button" href="/play">
+                    {/* A full page load, so the service worker can serve the saved copy when offline. */}
+                    <button type="button" onClick={() => window.location.assign('/play')}>
                         Play offline
-                    </Link>
+                    </button>
                 </div>
 
                 <div className="social-grid lobby-grid">

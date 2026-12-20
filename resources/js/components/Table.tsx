@@ -91,7 +91,7 @@ export function useTableEffects(game: TableGame, name: (id: string) => string) {
         wasMyDecision.current = myDecision;
     }, [myDecision]);
 
-    return { banner, feedback };
+    return { banner, feedback, showBanner };
 }
 
 function animate(
