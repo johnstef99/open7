@@ -3535,6 +3535,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "open7-wasm"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "rand 0.9.5",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "openssl"
 version = "0.10.82"
 source = "registry+https://github.com/rust-lang/crates.io-index"

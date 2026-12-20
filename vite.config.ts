@@ -4,7 +4,60 @@ import tailwindcss from '@tailwindcss/vite';
 import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { defineConfig, lazyPlugins } from 'vite-plus';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, existsSync } from 'node:fs';
+import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
+
+const ENGINE = 'resources/js/lib/engine.wasm';
+
+/** Compiles the Rust rules engine in src/game for the browser, where offline games run it. */
+function buildEngine() {
+    let output: string;
+    try {
+        output = execFileSync(
+            'cargo',
+            [
+                'build',
+                '--package=open7-wasm',
+                '--target=wasm32-unknown-unknown',
+                '--profile=wasm',
+                '--message-format=json-render-diagnostics',
+            ],
+            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
+        );
+    } catch (error) {
+        // The Docker asset stage has no Rust: it copies in an engine built by an earlier stage.
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT' && existsSync(ENGINE)) return;
+        throw error;
+    }
+
+    const wasm = output
+        .split('\n')
+        .filter((line) => line.startsWith('{'))
+        .flatMap((line) => (JSON.parse(line) as { filenames?: string[] }).filenames ?? [])
+        .find((file) => file.endsWith('.wasm'));
+    if (!wasm) throw new Error('Cargo built no .wasm file for the engine');
+    copyFileSync(wasm, ENGINE);
+}
+
+function engine(): Plugin {
+    return {
+        name: 'open7-engine',
+        buildStart: buildEngine,
+        configureServer(server) {
+            server.watcher.add(['src/game', 'wasm/src']);
+            server.watcher.on('change', (file) => {
+                if (!/[/\\](src[/\\]game|wasm[/\\]src)[/\\].+\.rs$/.test(file)) return;
+                // A compile error mid-edit shouldn't stop the dev server; the next save tries again.
+                try {
+                    buildEngine();
+                } catch (error) {
+                    server.config.logger.error(String(error instanceof Error ? error.message : error));
+                }
+            });
+        },
+    };
+}
 
 export default defineConfig({
     lint: {
@@ -18,6 +71,7 @@ export default defineConfig({
         ignorePatterns: ['**/*.md', 'resources/views/**'],
     },
     plugins: lazyPlugins(() => [
+        engine(),
         laravel({
             input: 'resources/js/app.tsx',
             refresh: ['resources/views/**'],

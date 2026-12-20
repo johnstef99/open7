@@ -16,6 +16,8 @@ interface Props {
     /** Extra header buttons for the current page, like the room badge. */
     actions?: ReactNode;
     inRoom?: boolean;
+    /** A game played on this device, which needs no connection to the server. */
+    local?: boolean;
 }
 
 const icons = {
@@ -50,7 +52,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
 
 let syncedUserId: string | null = null;
 
-export default function Layout({ title, children, actions, inRoom = false }: Props) {
+export default function Layout({ title, children, actions, inRoom = false, local = false }: Props) {
     const {
         component,
         props: { auth, friendRequests, name, vapidPublicKey },
@@ -148,6 +150,20 @@ export default function Layout({ title, children, actions, inRoom = false }: Pro
                         <Icon name={sound ? 'volume' : 'muted'} />
                         {sound ? 'Sound on' : 'Sound off'}
                     </button>
+                )}
+                {/* Signed out there's no menu, so the table's own buttons share the header and the sound toggle is just its icon. */}
+                {!auth.user && local && (
+                    <div className="local-header-actions">
+                        <button
+                            type="button"
+                            aria-pressed={sound}
+                            aria-label={sound ? 'Sound on' : 'Sound off'}
+                            onClick={toggleSound}
+                        >
+                            <Icon name={sound ? 'volume' : 'muted'} />
+                        </button>
+                        {actions}
+                    </div>
                 )}
                 {auth.user && (
                     <>
@@ -250,7 +266,7 @@ export default function Layout({ title, children, actions, inRoom = false }: Pro
             </header>
             <main>{children}</main>
             <Toasts user={auth.user} />
-            {auth.user && <ConnectionStatus />}
+            {auth.user && !local && <ConnectionStatus />}
         </>
     );
 }

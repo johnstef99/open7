@@ -24,10 +24,12 @@ interface Props {
     options: RoomOptions;
     onChange: (options: RoomOptions) => void;
     errors?: Record<string, string>;
+    /** Offers the public/private switch, which only online rooms have. */
+    visibility?: boolean;
 }
 
 /** The game mode and its variants, shared by the create-room form and the lobby's host settings. */
-export default function ModeOptions({ options, onChange, errors = {} }: Props) {
+export default function ModeOptions({ options, onChange, errors = {}, visibility = true }: Props) {
     const set = <K extends keyof RoomOptions>(key: K, value: RoomOptions[K]) => onChange({ ...options, [key]: value });
     const toggle = (
         key: 'straight_mode' | 'brutal_mode' | 'allow_negative_scores' | 'open7_penalty' | 'public',
@@ -77,10 +79,12 @@ export default function ModeOptions({ options, onChange, errors = {} }: Props) {
                 />
             </label>
             {errors.target_score && <p className="error">{errors.target_score}</p>}
-            <div className="public-option">
-                {toggle('public', 'Public room')}
-                <small>Listed in the lobby so anyone can join. Private rooms are joined by link.</small>
-            </div>
+            {visibility && (
+                <div className="public-option">
+                    {toggle('public', 'Public room')}
+                    <small>Listed in the lobby so anyone can join. Private rooms are joined by link.</small>
+                </div>
+            )}
         </>
     );
 }

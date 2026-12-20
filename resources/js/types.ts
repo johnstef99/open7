@@ -93,16 +93,20 @@ export interface LegalMoves {
 
 export type GameEvent = { type: string } & Record<string, unknown>;
 
-export interface RoomView {
+/** What a game table shows: the public snapshot from one seat, and what changed since the last version. */
+export interface TableGame {
     version: number;
     you: string;
-    role: 'player' | 'waiting' | 'spectator';
-    isHost: boolean;
     snapshot: Snapshot;
     legalMoves: LegalMoves;
+    events: GameEvent[];
+}
+
+export interface RoomView extends TableGame {
+    role: 'player' | 'waiting' | 'spectator';
+    isHost: boolean;
     names: Record<string, string>;
     waitlist: string[];
-    events: GameEvent[];
     deadlineInMs: number | null;
     isPublic: boolean;
     startsInMs: number | null;

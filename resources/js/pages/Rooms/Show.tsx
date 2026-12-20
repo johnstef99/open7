@@ -1,35 +1,28 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEchoPresence } from '@laravel/echo-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import CardView from '../../components/CardView';
 import Layout from '../../components/Layout';
 import ModeOptions, { type RoomOptions } from '../../components/ModeOptions';
+import {
+    Controls,
+    GameTable,
+    type Move,
+    Scoreboard,
+    type TileReaction,
+    useTableEffects,
+    useTableKeys,
+} from '../../components/Table';
 import { type Voice, VoiceDock, VoiceTag, useVoice } from '../../components/VoiceChat';
-import { formatMode, ruleLabel } from '../../lib/cards';
+import { formatMode } from '../../lib/cards';
 import { send } from '../../lib/http';
-import { captureTable, playCardMotions, playOutcome, playShuffle, throwActionCard } from '../../lib/motion';
-import { playEventSound, playReaction, playYourTurn } from '../../lib/sound';
-import type { GameEvent, PublicPlayer, RoomView, SharedProps, Snapshot, TurnStatus } from '../../types';
+import { playReaction } from '../../lib/sound';
+import type { RoomView, SharedProps } from '../../types';
 
 const HEARTBEAT_MS = 15_000;
 const EMOTES = ['👍', '👏', '😂', '😮', '😬', '😭', '😡', '🔥', '🍀', '🎉', '🤞', '👋'];
-const STATUS_LABELS: Record<TurnStatus, string> = {
-    PLAYING: '',
-    STAYED: 'stayed',
-    FROZEN: 'frozen',
-    BUSTED: 'busted',
-    OPEN_7: 'open 7!',
-};
-
 type Payload = NonNullable<NonNullable<Parameters<typeof router.visit>[1]>['data']>;
 type Visit = (method: 'post' | 'put' | 'delete', url: string, data?: Payload, onSuccess?: () => void) => void;
-
-type Move =
-    | { kind: 'hit' | 'stay' }
-    | { kind: 'target'; player_id: string }
-    | { kind: 'card'; card_id: number }
-    | { kind: 'reward'; reward: 'plus15' | 'minus15'; player_id?: string };
 
 interface Reaction {
     userId: string;
@@ -37,18 +30,7 @@ interface Reaction {
     emote: string;
 }
 
-/** A reaction showing on someone's tile; the id restarts its animation when they react again. */
-interface TileReaction {
-    id: number;
-    emote: string;
-}
-
 const REACTION_SHOWN_MS = 3000;
-
-interface Banner {
-    text: string;
-    tone: string;
-}
 
 type FriendSummary = { id: string; name: string };
 
@@ -73,17 +55,11 @@ export default function Show({
     const [online, setOnline] = useState<Set<string>>(new Set());
     const [reactions, setReactions] = useState<Record<string, TileReaction>>({});
     const [lastReaction, setLastReaction] = useState('');
-    const [banner, setBanner] = useState<Banner | null>(null);
-    const [feedback, setFeedback] = useState<Record<string, { label: string; kind: string }>>({});
     const [scoreboardOpen, setScoreboardOpen] = useState(false);
     const [deadline, setDeadline] = useState<number | null>(null);
     const [now, setNow] = useState(() => Date.now());
 
-    const lastVersion = useRef(game.version);
-    const motionVersion = useRef(game.version);
-    const tableShots = useRef<ReturnType<typeof captureTable>>(new Map());
-    const previousPending = useRef(snap.pendingInteraction);
-    const wasMyDecision = useRef(false);
+    const effects = useTableEffects(game, name);
     const voice = useVoice(code, you, friends, friendsInVoice);
 
     const [panel, setPanel] = useState<'voice' | 'reactions' | null>(null);
@@ -133,17 +109,6 @@ export default function Show({
         };
     }, [code]);
 
-    // Runs before paint, while the previous capture still knows where each card used to be.
-    useLayoutEffect(() => {
-        const before = tableShots.current;
-        tableShots.current = captureTable();
-        if (game.version > motionVersion.current) {
-            motionVersion.current = game.version;
-            playCardMotions(game.events, previousPending.current, before, name);
-        }
-        previousPending.current = snap.pendingInteraction;
-    }, [game.version, game.events, snap.pendingInteraction, name]);
-
     // The clock only ticks while a deadline runs, so it restarts from the current time rather than from when it last stopped.
     useEffect(() => {
         const at = Date.now();
@@ -156,38 +121,6 @@ export default function Show({
         const timer = setInterval(() => setNow(Date.now()), 250);
         return () => clearInterval(timer);
     }, [deadline]);
-
-    const showBanner = useCallback((text: string, tone = '') => setBanner({ text, tone }), []);
-    useEffect(() => {
-        if (!banner) return;
-        const timer = setTimeout(() => setBanner(null), 2100);
-        return () => clearTimeout(timer);
-    }, [banner]);
-
-    const pop = useCallback((playerId: string, label: string, kind = 'good') => {
-        setFeedback((current) => ({ ...current, [playerId]: { label, kind } }));
-        setTimeout(
-            () =>
-                setFeedback((current) => {
-                    const { [playerId]: _, ...rest } = current;
-                    return rest;
-                }),
-            1800,
-        );
-    }, []);
-
-    useEffect(() => {
-        if (game.version <= lastVersion.current) return;
-        lastVersion.current = game.version;
-        game.events.forEach((event) => animate(event, snap, name, showBanner, pop));
-    }, [game.version, game.events, snap, name, showBanner, pop]);
-
-    const myDecision = snap.phase === 'WAITING_FOR_DECISION' && game.legalMoves.canHit;
-    const canStartNextRound = snap.phase === 'ROUND_SCORING' && !snap.pendingInteraction && game.role === 'player';
-    useEffect(() => {
-        if (myDecision && !wasMyDecision.current) playYourTurn();
-        wasMyDecision.current = myDecision;
-    }, [myDecision]);
 
     const visit = useCallback(
         (method: 'post' | 'put' | 'delete', url: string, data: Payload = {}, onSuccess?: () => void) =>
@@ -205,26 +138,14 @@ export default function Show({
     );
 
     const play = useCallback((move: Move) => visit('post', `/rooms/${code}/moves`, move), [code, visit]);
+    const nextRound = useCallback(() => visit('put', `/rooms/${code}/game`), [code, visit]);
+    const seated = game.role === 'player';
+    useTableKeys(game, { busy: busy || scoreboardOpen, seated, play, onNextRound: nextRound });
 
     const react = (emote: string) => send(`/rooms/${code}/reactions`, 'POST', { emote });
 
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || busy) return;
-            if (event.target instanceof Element && event.target.closest('input, textarea, select')) return;
-            if (myDecision && event.key === 'ArrowLeft') play({ kind: 'hit' });
-            if (myDecision && event.key === 'ArrowRight' && game.legalMoves.canStay) play({ kind: 'stay' });
-            if (canStartNextRound && event.key === 'ArrowLeft') visit('put', `/rooms/${code}/game`);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [busy, myDecision, canStartNextRound, game.legalMoves.canStay, play, visit, code]);
-
-    const awaiting = awaitingPlayer(snap);
-    const pickingPlayer =
-        snap.pendingInteraction?.kind === 'ACTION' &&
-        snap.pendingInteraction.awaitingPlayerId === you &&
-        !game.legalMoves.pendingAction?.validCardIds;
+    const isOffline = (id: string) =>
+        online.size > 0 && !online.has(id) && !snap.players.find((player) => player.id === id)?.isBot;
     const secondsLeft = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
     const badge = (
         <>
@@ -309,76 +230,22 @@ export default function Show({
                         </div>
                     )}
 
-                    {banner && (
-                        <div id="bigBanner" className={banner.tone}>
-                            <div className="inner">{banner.text}</div>
-                        </div>
-                    )}
-
-                    <div id="table">
-                        <div id="opponents">
-                            {snap.players
-                                .filter((player) => player.id !== you)
-                                .map((player) => (
-                                    <PlayerArea
-                                        key={player.id}
-                                        player={player}
-                                        game={game}
-                                        name={name}
-                                        online={online}
-                                        feedback={feedback[player.id]}
-                                        reaction={reactions[player.id]}
-                                        voice={voice}
-                                        play={play}
-                                        busy={busy}
-                                    />
-                                ))}
-                        </div>
-
-                        <div id="centerRow">
-                            <div className="pile">
-                                <button
-                                    id="drawPile"
-                                    className="card back"
-                                    type="button"
-                                    aria-label="Draw a card"
-                                    disabled={!myDecision || busy}
-                                    onClick={() => play({ kind: 'hit' })}
-                                />
-                                <span>deck {snap.cardsRemainingInDeck}</span>
-                            </div>
-                            <div id="turnInfo" role="status" aria-live="polite">
-                                <TurnInfo snap={snap} name={name} you={you} />
-                                {awaiting && secondsLeft !== null && <small className="muted"> · {secondsLeft}s</small>}
-                                {pickingPlayer && <small className="pick-hint">Choose a highlighted player</small>}
-                            </div>
-                            <div className="pile">
-                                <div className="card discardghost"></div>
-                                <span>discard {snap.discardPileCount}</span>
-                            </div>
-                        </div>
-
-                        {game.role === 'player' ? (
-                            <PlayerArea
-                                mine
-                                player={snap.players.find((player) => player.id === you)!}
-                                game={game}
-                                name={name}
-                                online={online}
-                                feedback={feedback[you]}
-                                reaction={reactions[you]}
-                                voice={voice}
-                                play={play}
-                                busy={busy}
-                            />
-                        ) : (
-                            <div id="myArea">
-                                <div className="spectator-table-note">
-                                    You’re watching this table. All cards and scores update live.
-                                </div>
-                            </div>
+                    <GameTable
+                        game={game}
+                        name={name}
+                        busy={busy}
+                        play={play}
+                        effects={effects}
+                        seated={seated}
+                        secondsLeft={secondsLeft}
+                        reactions={reactions}
+                        tags={(id) => (
+                            <>
+                                <VoiceTag voice={voice} id={id} you={you} />
+                                {isOffline(id) && <span className="muted"> · offline</span>}
+                            </>
                         )}
-                    </div>
+                    />
                 </section>
             )}
 
@@ -393,7 +260,23 @@ export default function Show({
                 />
                 {snap.phase !== 'LOBBY' && (
                     <>
-                        <Controls code={code} game={game} name={name} busy={busy} play={play} visit={visit} />
+                        <Controls
+                            game={game}
+                            name={name}
+                            busy={busy}
+                            play={play}
+                            seated={seated}
+                            onNextRound={nextRound}
+                            gameOver={
+                                game.isHost
+                                    ? {
+                                          playAgain: () => visit('post', `/rooms/${code}/game`),
+                                          leave: () => visit('delete', `/rooms/${code}/game`),
+                                          leaveLabel: 'Back to lobby',
+                                      }
+                                    : undefined
+                            }
+                        />
                         {/* Plain text: it takes the action buttons' place, so a tap meant for Hit must not open anything. */}
                         <p className="round-summary">Round {snap.roundNumber}</p>
                     </>
@@ -411,406 +294,16 @@ export default function Show({
             </p>
 
             {scoreboardOpen && (
-                <Scoreboard code={code} snap={snap} name={name} onClose={() => setScoreboardOpen(false)} />
+                <Scoreboard
+                    title={`Room ${code}`}
+                    snap={snap}
+                    name={name}
+                    profile={(id) => (isUser(id) ? `/players/${id}` : null)}
+                    onClose={() => setScoreboardOpen(false)}
+                />
             )}
         </Layout>
     );
-}
-
-function awaitingPlayer(snap: Snapshot): string | null {
-    const pending = snap.pendingInteraction;
-    if (pending?.kind === 'ACTION' || pending?.kind === 'OPEN_7_REWARD') return pending.awaitingPlayerId;
-    return snap.phase === 'WAITING_FOR_DECISION' ? snap.currentPlayerId : null;
-}
-
-function animate(
-    event: GameEvent,
-    snap: Snapshot,
-    name: (id: string) => string,
-    showBanner: (text: string, tone?: string) => void,
-    pop: (playerId: string, label: string, kind?: string) => void,
-) {
-    playEventSound(event);
-    const playerId = typeof event.playerId === 'string' ? event.playerId : '';
-
-    if (event.type === 'PLAYER_BUSTED' || event.type === 'OPEN_7_ACHIEVED' || event.type === 'GAME_ENDED') {
-        const id = event.type === 'GAME_ENDED' ? String(event.winnerPlayerId) : playerId;
-        const seat = document.querySelector<HTMLElement>(`#table [data-player-id="${CSS.escape(id)}"]`);
-        playOutcome(seat ?? document.getElementById('centerRow'), event.type);
-    }
-
-    switch (event.type) {
-        case 'CARD_DRAWN':
-            if (event.reshuffled === true) playShuffle();
-            return;
-        case 'BOT_TOOK_OVER':
-            return showBanner(`${name(playerId)} left — a bot is playing for them`);
-        case 'PLAYER_RETURNED':
-            return pop(playerId, '👋 Back!');
-        case 'HOST_CHANGED':
-            return pop(playerId, '👑 New host');
-        case 'PLAYER_STAYED':
-            return pop(playerId, '✓ Banked');
-        case 'PLAYER_FROZEN':
-            return pop(playerId, '❄ Frozen', 'ice');
-        case 'ROUND_SCORE_APPLIED': {
-            const score = Number(event.roundScore);
-            return pop(playerId, `${score >= 0 ? '+' : ''}${score} pts`);
-        }
-        case 'PLAYER_BUSTED':
-            pop(playerId, 'Busted!', 'bad');
-            return showBanner(`${name(playerId)} BUSTED`);
-        case 'SECOND_CHANCE_USED':
-            return pop(playerId, '🛡 Second Chance', 'ice');
-        case 'SECOND_CHANCE_PASSED':
-            if (event.toPlayerId === null) showBanner('SECOND CHANCE DISCARDED — no active player available');
-            return;
-        case 'OPEN_7_ACHIEVED':
-            return showBanner(`OPEN 7 — ${name(playerId)}!`, 'good open7-banner');
-        case 'ROUND_ENDED':
-            return showBanner(`Round ${snap.roundNumber} over`);
-        case 'GAME_ENDED':
-            return showBanner(
-                `🏆 ${does(name(typeof event.winnerPlayerId === 'string' ? event.winnerPlayerId : ''), 'wins')}!`,
-                'good',
-            );
-    }
-}
-
-/** "Ana wins", but "You win". */
-function does(who: string, verb: string): string {
-    return `${who} ${who === 'You' ? verb.replace(/s$/, '') : verb}`;
-}
-
-function TurnInfo({ snap, name, you }: { snap: Snapshot; name: (id: string) => string; you: string }) {
-    const pending = snap.pendingInteraction;
-
-    if (snap.phase === 'GAME_OVER')
-        return <>{snap.winnerPlayerId ? `🏆 ${does(name(snap.winnerPlayerId), 'wins')} the game!` : 'Game over'}</>;
-    if (snap.phase === 'ROUND_SCORING' && !pending)
-        return <>Round {snap.roundNumber} complete — review the final cards</>;
-    if (pending?.kind === 'FORCED_DRAW') {
-        return (
-            <>
-                Forced draw on {name(pending.targetPlayerId)} — {pending.cardsRemaining} to go
-            </>
-        );
-    }
-    if (pending?.kind === 'OPEN_7_REWARD') return <>{does(name(pending.playerId), 'chooses')} an Open 7 reward</>;
-    if (pending?.kind === 'ACTION') {
-        const category =
-            pending.ruleId.includes('MINUS_') || pending.ruleId === 'VENGEANCE_DIV2' ? 'MODIFIER' : 'ACTION';
-        const deck = pending.ruleId.startsWith('CLASSIC_') ? 'CLASSIC' : 'VENGEANCE';
-        return (
-            <>
-                <CardView
-                    card={{ id: pending.sourceCardId, ruleId: pending.ruleId, category, sourceDeck: deck }}
-                    className="pending-card-preview"
-                />
-                <span>
-                    {name(pending.awaitingPlayerId)} {pending.awaitingPlayerId === you ? 'play' : 'plays'}{' '}
-                    {ruleLabel(pending.ruleId)}
-                </span>
-            </>
-        );
-    }
-    if (snap.currentPlayerId) {
-        return (
-            <>{snap.currentPlayerId === you ? 'Your turn — feeling lucky?' : `${name(snap.currentPlayerId)}’s turn`}</>
-        );
-    }
-    return null;
-}
-
-interface PlayerAreaProps {
-    player: PublicPlayer;
-    game: RoomView;
-    name: (id: string) => string;
-    online: Set<string>;
-    feedback?: { label: string; kind: string };
-    reaction?: TileReaction;
-    voice: Voice;
-    play: (move: Move) => void;
-    busy: boolean;
-    mine?: boolean;
-}
-
-function PlayerArea({
-    player,
-    game,
-    name,
-    online,
-    feedback,
-    reaction,
-    voice,
-    play,
-    busy,
-    mine = false,
-}: PlayerAreaProps) {
-    const snap = game.snapshot;
-    const pending = snap.pendingInteraction;
-    const selectableCards = new Set(game.legalMoves.pendingAction?.validCardIds ?? []);
-    const choosingPlayer =
-        pending?.kind === 'ACTION' &&
-        pending.awaitingPlayerId === game.you &&
-        !game.legalMoves.pendingAction?.validCardIds &&
-        pending.validTargetIds.includes(player.id);
-    const straight = new Set(player.straightCardIds.length >= 5 ? player.straightCardIds : []);
-    const offline = !player.isBot && online.size > 0 && !online.has(player.id);
-
-    const classes = [
-        !mine && 'opponent',
-        !mine && player.id === snap.currentPlayerId && 'current',
-        player.roundStatus === 'BUSTED' && 'busted',
-        mine && snap.phase === 'WAITING_FOR_DECISION' && game.legalMoves.canHit && 'your-turn',
-        choosingPlayer && 'player-target',
-    ]
-        .filter(Boolean)
-        .join(' ');
-
-    const choose = () => {
-        if (busy) return;
-        throwActionCard(player.id);
-        play({ kind: 'target', player_id: player.id });
-    };
-    const numbers = Math.min(7, player.tableau.filter((card) => card.category === 'NUMBER').length);
-
-    return (
-        <div
-            id={mine ? 'myArea' : undefined}
-            className={classes}
-            data-player-id={player.id}
-            role={choosingPlayer ? 'button' : undefined}
-            tabIndex={choosingPlayer ? 0 : undefined}
-            aria-label={
-                choosingPlayer && pending?.kind === 'ACTION'
-                    ? `Play ${ruleLabel(pending.ruleId)} on ${name(player.id)}`
-                    : undefined
-            }
-            onClick={choosingPlayer ? choose : undefined}
-            onKeyDown={(event) => {
-                if (choosingPlayer && (event.key === 'Enter' || event.key === ' ')) {
-                    event.preventDefault();
-                    choose();
-                }
-            }}
-            style={{ position: 'relative' }}
-        >
-            {reaction && (
-                <span key={reaction.id} className="tile-reaction" aria-hidden="true">
-                    {reaction.emote}
-                </span>
-            )}
-            <div className="who">
-                <span className="nm">
-                    {name(player.id)}
-                    {player.isBot && (
-                        <>
-                            {' '}
-                            <span className="bot-tag">BOT</span>
-                        </>
-                    )}
-                    <VoiceTag voice={voice} id={player.id} you={game.you} />
-                    {offline && <span className="muted"> · offline</span>}{' '}
-                    {player.roundStatus !== 'PLAYING' && (
-                        <span className={`status-tag ${player.roundStatus}`}>{STATUS_LABELS[player.roundStatus]}</span>
-                    )}
-                </span>
-                {straight.size > 0 && <span className="straight-tag">STRAIGHT +10</span>}
-                <span className="sc">
-                    {player.totalScore}
-                    {mine && ' pts'}
-                </span>
-            </div>
-            <div
-                className={mine ? 'cards' : 'cards fan'}
-                style={
-                    mine
-                        ? undefined
-                        : ({
-                              '--fan-slots': Math.max(1, Math.min(player.tableau.length - 1, 6)),
-                          } as React.CSSProperties)
-                }
-            >
-                {player.tableau.map((card) => (
-                    <CardView
-                        key={card.id}
-                        card={card}
-                        small={!mine}
-                        className={straight.has(card.id) ? 'straight-card' : ''}
-                        onSelect={
-                            selectableCards.has(card.id) && !busy
-                                ? () => play({ kind: 'card', card_id: card.id })
-                                : undefined
-                        }
-                    />
-                ))}
-                {mine && player.tableau.length === 0 && <span className="muted">No cards yet</span>}
-            </div>
-            {typeof player.safeNextCardPercentage === 'number' && <SafeOdds chance={player.safeNextCardPercentage} />}
-            {mine && (
-                <div
-                    className={`flip-progress ${numbers >= 5 ? 'close-to-seven' : ''}`}
-                    aria-label={`${numbers} of 7 number cards collected`}
-                >
-                    <span className="progress-pips" aria-hidden="true">
-                        {Array.from({ length: 7 }, (_, i) => (
-                            <i key={i} className={i < numbers ? 'filled' : ''}>
-                                {i < numbers ? '✦' : '·'}
-                            </i>
-                        ))}
-                    </span>
-                    <span>
-                        {numbers}/7 ·{' '}
-                        {player.roundStatus === 'BUSTED'
-                            ? 'New round, new luck'
-                            : numbers === 7
-                              ? 'OPEN 7!'
-                              : numbers >= 5
-                                ? `${7 - numbers} away from Open 7!`
-                                : 'Collect 7 number cards'}
-                    </span>
-                </div>
-            )}
-            {feedback && <span className={`score-pop ${feedback.kind}`}>{feedback.label}</span>}
-        </div>
-    );
-}
-
-function SafeOdds({ chance }: { chance: number }) {
-    const tone = chance >= 80 ? 'high' : chance >= 50 ? 'medium' : 'low';
-
-    return (
-        <div className={`safe-next-card ${tone}`} title="Chance the next card will not bust this player.">
-            <span>Safe next card</span>
-            <strong>{chance.toFixed(1)}%</strong>
-        </div>
-    );
-}
-
-interface ControlsProps {
-    code: string;
-    game: RoomView;
-    name: (id: string) => string;
-    busy: boolean;
-    play: (move: Move) => void;
-    visit: Visit;
-}
-
-function Controls({ code, game, name, busy, play, visit }: ControlsProps) {
-    const snap = game.snapshot;
-    const moves = game.legalMoves;
-    const pending = snap.pendingInteraction;
-    const seated = game.role === 'player';
-
-    if (snap.phase === 'WAITING_FOR_DECISION' && moves.canHit) {
-        return (
-            <div id="controls">
-                <button className="big hit" type="button" disabled={busy} onClick={() => play({ kind: 'hit' })}>
-                    <kbd className="keyboard-hint" aria-hidden="true">
-                        ←
-                    </kbd>
-                    HIT
-                </button>
-                <button
-                    className="big stay"
-                    type="button"
-                    disabled={busy || !moves.canStay}
-                    title={moves.canStay ? '' : 'You cannot Stay (The Zero)'}
-                    onClick={() => play({ kind: 'stay' })}
-                >
-                    <kbd className="keyboard-hint" aria-hidden="true">
-                        →
-                    </kbd>
-                    STAY
-                </button>
-            </div>
-        );
-    }
-
-    if (snap.phase === 'ROUND_SCORING' && !pending && seated) {
-        return (
-            <div id="controls">
-                <button
-                    className="big hit"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => visit('put', `/rooms/${code}/game`)}
-                >
-                    <kbd className="keyboard-hint" aria-hidden="true">
-                        ←
-                    </kbd>
-                    Start next round
-                </button>
-            </div>
-        );
-    }
-
-    if (snap.phase === 'GAME_OVER' && game.isHost) {
-        return (
-            <div id="controls">
-                <button
-                    className="big hit"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => visit('post', `/rooms/${code}/game`)}
-                >
-                    Play again
-                </button>
-                <button
-                    className="big stay"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => visit('delete', `/rooms/${code}/game`)}
-                >
-                    Back to lobby
-                </button>
-            </div>
-        );
-    }
-
-    if (pending?.kind === 'ACTION' && pending.awaitingPlayerId === game.you) {
-        const pickingCard = Boolean(moves.pendingAction?.validCardIds);
-        return (
-            <div id="controls" className={pickingCard ? '' : 'target-picker'}>
-                <span className="pick-note">
-                    {pickingCard
-                        ? 'Pick a highlighted card ↑'
-                        : `${ruleLabel(pending.ruleId)} — choose a highlighted player`}
-                </span>
-            </div>
-        );
-    }
-
-    if (pending?.kind === 'OPEN_7_REWARD' && pending.awaitingPlayerId === game.you) {
-        return (
-            <div id="controls">
-                <button
-                    className="big hit"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => play({ kind: 'reward', reward: 'plus15' })}
-                >
-                    +15 to me
-                </button>
-                {snap.players
-                    .filter((player) => player.id !== game.you)
-                    .map((player) => (
-                        <button
-                            key={player.id}
-                            className="big stay"
-                            type="button"
-                            disabled={busy}
-                            onClick={() => play({ kind: 'reward', reward: 'minus15', player_id: player.id })}
-                        >
-                            −15 → {name(player.id)}
-                        </button>
-                    ))}
-            </div>
-        );
-    }
-
-    return <div id="controls"></div>;
 }
 
 interface LobbyProps {
@@ -1109,111 +602,6 @@ function ReactionPicker({
             >
                 {open ? '×' : '😀'}
             </button>
-        </div>
-    );
-}
-
-function Scoreboard({
-    code,
-    snap,
-    name,
-    onClose,
-}: {
-    code: string;
-    snap: Snapshot;
-    name: (id: string) => string;
-    onClose: () => void;
-}) {
-    const variants = snap.config.variantRules;
-    const active = [
-        variants.straightBonus && 'Straight bonus',
-        variants.allowNegativeScores && 'Negative scores',
-        variants.open7Penalty && 'Open 7 penalty',
-        variants.brutalModifierTargeting && 'Brutal targeting',
-    ].filter(Boolean);
-
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [onClose]);
-
-    return (
-        <div
-            className="scoreboard-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="scoreboardTitle"
-            onClick={(event) => event.target === event.currentTarget && onClose()}
-        >
-            <section className="scoreboard-panel">
-                <div className="scoreboard-heading">
-                    <div>
-                        <h2 id="scoreboardTitle">Room {code}</h2>
-                        <p className="scoreboard-stats">
-                            {formatMode(snap.config.mode)} · target {snap.config.targetScore} ·{' '}
-                            {active.join(' · ') || 'standard rules'}
-                        </p>
-                    </div>
-                    <button className="scoreboard-close" type="button" aria-label="Close scoreboard" onClick={onClose}>
-                        ✕
-                    </button>
-                </div>
-                <div className="scoreboard-table-wrap">
-                    <table className="scoreboard-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Round</th>
-                                {snap.players.map((player) => (
-                                    <th
-                                        key={player.id}
-                                        scope="col"
-                                        className={player.id === snap.winnerPlayerId ? 'winner' : ''}
-                                    >
-                                        {isUser(player.id) ? (
-                                            <Link className="player-link" href={`/players/${player.id}`}>
-                                                {name(player.id)}
-                                            </Link>
-                                        ) : (
-                                            <span>{name(player.id)}</span>
-                                        )}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {snap.roundScores.map((round) => (
-                                <tr key={round.roundNumber}>
-                                    <th scope="row">
-                                        <span className="round-word">Round </span>
-                                        {round.roundNumber}
-                                    </th>
-                                    {snap.players.map((player) => (
-                                        <td key={player.id}>{round.scores[player.id] ?? 0}</td>
-                                    ))}
-                                </tr>
-                            ))}
-                            {snap.roundScores.length === 0 && (
-                                <tr>
-                                    <td colSpan={snap.players.length + 1} className="scoreboard-empty">
-                                        Round scores will appear here.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <th scope="row">Total</th>
-                                {snap.players.map((player) => (
-                                    <td key={player.id} className={player.id === snap.winnerPlayerId ? 'winner' : ''}>
-                                        {player.totalScore}
-                                    </td>
-                                ))}
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </section>
         </div>
     );
 }

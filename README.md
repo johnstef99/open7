@@ -29,11 +29,15 @@ score wins.
 - [Laravel for Rust](https://laravel.com/rust/docs): the backend, with Postgres, Redis, queues, scheduling and
   Reverb for WebSockets
 - [Inertia](https://inertiajs.com), React and TypeScript for the frontend, built with Vite
-- A rules engine with no I/O in [`src/game`](src/game), tested on its own in [`tests/game`](tests/game)
+- A rules engine with no I/O in [`src/game`](src/game), tested on its own in [`tests/game`](tests/game). The same
+  code compiles to WebAssembly through [`wasm`](wasm), so games against bots and pass-and-play games at `/play` run in
+  the browser and work offline
 
 ## Running it locally
 
-You need Rust (stable), Node 22.18 or newer, Docker, and the `laravel` CLI. Without the CLI, use `cargo run --`
+You need Rust (stable) with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`), Node
+22.18 or newer, Docker, and the `laravel` CLI. Vite compiles the rules engine to WebAssembly whenever it starts or
+`src/game` changes. Without the CLI, use `cargo run --`
 in place of `laravel` in the commands below.
 
 ```sh
@@ -63,8 +67,8 @@ pair. Any VAPID key generator works.
 ## Tests and checks
 
 ```sh
-cargo test                     # the rules engine and HTTP feature tests (needs Postgres and Valkey running)
-cargo clippy --all-targets
+cargo test --workspace         # the rules engine and HTTP feature tests (needs Postgres and Valkey running)
+cargo clippy --workspace --all-targets
 cargo fmt
 npm run types:check
 npm run check

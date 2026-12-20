@@ -5,6 +5,9 @@ edition = "2024"
 rust-version = "1.99"
 publish = false
 
+[workspace]
+members = ["wasm"]
+
 # Keep `app` as the library name when renaming the package.
 [lib]
 name = "app"
@@ -35,3 +38,13 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# The rules engine compiled for the browser, where size matters more than backtraces.
+[profile.wasm]
+inherits = "release"
+debug = false
+strip = true
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -35,6 +35,9 @@ if (typeof window !== 'undefined') {
         navigator.serviceWorker
             .register('/sw.js')
             .catch((error: unknown) => console.warn('Service worker registration failed', error));
+        void navigator.serviceWorker.ready.then((registration) =>
+            registration.active?.postMessage({ type: 'cache-offline-play' }),
+        );
     }
 }
 
