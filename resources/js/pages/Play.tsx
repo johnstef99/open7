@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Layout from '../components/Layout';
 import ModeOptions, { DEFAULT_OPTIONS, type RoomOptions } from '../components/ModeOptions';
 import { Controls, GameTable, type Move, Scoreboard, useTableEffects, useTableKeys } from '../components/Table';
-import { celebrate } from '../lib/motion';
 import { type Change, type Command, type Engine, type GameState, loadEngine } from '../lib/engine';
 import type { GameEvent, TableGame } from '../types';
 
@@ -297,7 +296,6 @@ function useHandoffBanner(holder: string | null, effects: ReturnType<typeof useT
         // Waits a beat, so an event banner set by this same move (like BUSTED) shows first.
         const timer = setTimeout(() => {
             showBanner(`${pending}’s turn`, 'good');
-            celebrate(document.getElementById('myArea'));
             setPending(null);
         }, 60);
         return () => clearTimeout(timer);

@@ -287,12 +287,7 @@ export function playOutcome(target: HTMLElement | null, type: string) {
         target.animate([{ backgroundColor: 'rgba(202, 39, 50, 0.6)' }, {}], { duration: 460, easing: 'ease-out' });
         return;
     }
-    if (type === 'OPEN_7_ACHIEVED' || type === 'GAME_ENDED') celebrate(target);
-}
-
-/** Bursts confetti from the middle of `target`. */
-export function celebrate(target: HTMLElement | null) {
-    if (!target || document.hidden || reducedMotion()) return;
+    if (type !== 'OPEN_7_ACHIEVED' && type !== 'GAME_ENDED') return;
     const rect = target.getBoundingClientRect();
     const colors = ['#fff2af', '#ffc455', '#55efba'];
     const count = 48;
